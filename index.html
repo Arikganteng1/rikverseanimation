@@ -3,1843 +3,778 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RikVerse Animation Studio — rikverse.my.id</title>
-  <!-- Load Tailwind CSS -->
+  <title>RikVerse Animation Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Load Inter Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
-          colors: {
-            base: '#0a0a0c',
-            card: '#141418',
-            border: '#26262e',
-            indigoAccent: '#6366f1',
-            cyanAccent: '#22d3ee',
-          }
-        }
-      }
-    };
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
+    :root {
+      --bg: #07080c;
+      --surface: #10131b;
+      --surface-2: #161b26;
+      --border: #252c3d;
+      --text: #f3f6fc;
+      --muted: #9aa4b8;
+      --accent: #6366f1;
+      --accent-2: #22d3ee;
+    }
     body {
-      background-color: #0a0a0c;
-      color: #f4f4f5;
-      font-family: 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
+      background: radial-gradient(circle at top, #12172a 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
-    /* Custom scrollbar for dark sleek look */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0a0a0c; }
-    ::-webkit-scrollbar-thumb { background: #26262e; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
-
-    /* Audio wave animation for Step 2 */
-    @keyframes wave {
-      0%, 100% { height: 6px; opacity: 0.45; }
-      50% { height: 22px; opacity: 1; }
+    .panel {
+      background: rgba(16, 19, 27, 0.92);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
     }
-    .wave-bar {
-      width: 3px;
-      height: 6px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, #22d3ee, #6366f1);
-      transition: height 0.2s ease;
+    .card-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: all .16s ease;
     }
-    .playing .wave-bar:nth-child(1) { animation: wave 0.7s infinite ease-in-out 0.0s; }
-    .playing .wave-bar:nth-child(2) { animation: wave 0.7s infinite ease-in-out 0.15s; }
-    .playing .wave-bar:nth-child(3) { animation: wave 0.7s infinite ease-in-out 0.3s; }
-    .playing .wave-bar:nth-child(4) { animation: wave 0.7s infinite ease-in-out 0.45s; }
-    .playing .wave-bar:nth-child(5) { animation: wave 0.7s infinite ease-in-out 0.2s; }
-
-    /* Subtle pulse for theme badges */
-    @keyframes softPulse {
-      0%, 100% { opacity: 0.85; transform: scale(1); }
-      50% { opacity: 1; transform: scale(1.04); }
+    .card-btn.active {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35);
+      background: #142230;
     }
-    .theme-badge-anim { animation: softPulse 2.8s infinite ease-in-out; }
-
-    /* Step fade transition */
-    .step-panel {
-      animation: fadeSlide 0.28s ease-out;
-    }
-    @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Toast slide-in */
-    #toast {
-      transition: opacity 0.25s ease, transform 0.25s ease;
+    canvas {
+      background: #0b0f19;
+      touch-action: none;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-cyan-200">
-
-  <!-- TOP HEADER -->
-  <header class="sticky top-0 z-30 border-b border-[#26262e] bg-[#0a0a0c]/90 backdrop-blur-md">
-    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#6366f1] to-[#22d3ee] flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
-          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z"/>
-          </svg>
+<body class="min-h-screen text-sm">
+  <div class="max-w-xl mx-auto px-4 py-5 pb-16">
+    <!-- Topbar -->
+    <header class="flex items-center justify-between gap-2 mb-5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-cyan-300 font-bold">
+          RV
         </div>
-        <div class="flex items-center gap-2 truncate">
-          <span class="font-bold text-base sm:text-lg tracking-tight text-white">RikVerse</span>
-          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#141418] border border-[#26262e] text-[#22d3ee]">
-            Animation Studio
-          </span>
+        <div>
+          <div class="font-semibold text-base leading-tight">RikVerse Studio</div>
+          <div class="text-[11px] text-slate-400" id="dbStatus">Supabase: siap</div>
         </div>
       </div>
-
-      <button
-        id="btnOpenHistory"
-        type="button"
-        class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#141418] hover:bg-[#1c1c22] border border-[#26262e] text-xs sm:text-sm font-medium text-zinc-200 transition active:scale-[0.98]"
-      >
-        <svg class="w-4 h-4 text-[#22d3ee]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
-        </svg>
-        <span>Riwayat Proyek</span>
-        <span id="historyCount" class="px-1.5 py-0.5 text-[10px] rounded-md bg-indigo-500/20 text-indigo-300 font-semibold">0</span>
+      <button id="btnOpenHistory" class="px-3 py-2 rounded-xl panel text-xs font-medium hover:border-cyan-400/60">
+        Riwayat (<span id="historyCount">0</span>)
       </button>
-    </div>
-  </header>
+    </header>
 
-  <!-- MAIN CONTAINER -->
-  <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-6 sm:py-8">
-
-    <!-- 4-STEP HORIZONTAL PROGRESS INDICATOR -->
-    <nav aria-label="Progress" class="mb-7">
-      <div class="grid grid-cols-4 gap-2 sm:gap-3" id="stepIndicator">
-        <!-- Populated by JS -->
-      </div>
+    <!-- Stepper -->
+    <nav class="grid grid-cols-4 gap-1.5 mb-5" id="stepper">
+      <button data-step="1" class="step-tab py-2 rounded-xl panel text-xs font-medium text-cyan-300 border-cyan-400/60">1. Ide</button>
+      <button data-step="2" class="step-tab py-2 rounded-xl panel text-xs font-medium text-slate-400">2. Suara</button>
+      <button data-step="3" class="step-tab py-2 rounded-xl panel text-xs font-medium text-slate-400">3. Claude</button>
+      <button data-step="4" class="step-tab py-2 rounded-xl panel text-xs font-medium text-slate-400">4. Render</button>
     </nav>
 
-    <!-- ========================================== -->
-    <!-- STEP 1: IDE, GAYA & DURASI                 -->
-    <!-- ========================================== -->
-    <section id="step1" class="step-panel space-y-6">
-      <div class="bg-[#141418] border border-[#26262e] rounded-2xl p-5 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 class="text-lg sm:text-xl font-bold text-white">Mulai dari Ide Cerita</h1>
-            <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Tulis topik video kamu sendiri, atau biarkan AI memilihkan ide segar yang relevan.</p>
-          </div>
-          <button
-            id="btnRandomIdea"
-            type="button"
-            class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-indigo-300 text-xs sm:text-sm font-semibold transition active:scale-[0.98] shrink-0"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
-            </svg>
-            Acak Ide
+    <!-- STEP 1 -->
+    <section id="step-1" class="panel rounded-2xl p-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold text-base">Step 1 — Ide, Gaya & Durasi</h2>
+        <button id="btnRandomIdea" class="px-3 py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs">
+          Acak Ide
+        </button>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Judul Proyek</label>
+        <input id="projectTitle" type="text" class="w-full rounded-xl bg-[#0c0f16] border border-slate-700/80 px-3 py-2.5 text-slate-100 outline-none focus:border-cyan-400" placeholder="Contoh: Sejarah Pencatatan Dagang" />
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Ide / Premis Cerita</label>
+        <textarea id="projectIdea" rows="3" class="w-full rounded-xl bg-[#0c0f16] border border-slate-700/80 px-3 py-2.5 text-slate-100 outline-none focus:border-cyan-400" placeholder="Tulis ide cerita singkat..."></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-2">Pilih Gaya Animasi (Tanpa Generate Gambar AI)</label>
+        <div class="grid grid-cols-2 gap-2" id="styleGrid">
+          <button type="button" data-style="kinetic" class="card-btn active p-3 rounded-xl text-left">
+            <div class="font-medium">Tipografi Sinematik</div>
+            <div class="text-[11px] text-slate-400">Karakter + teks tegas</div>
+          </button>
+          <button type="button" data-style="motion_card" class="card-btn p-3 rounded-xl text-left">
+            <div class="font-medium">UI Motion Card</div>
+            <div class="text-[11px] text-slate-400">Panel poin & badge gerak</div>
+          </button>
+          <button type="button" data-style="chat_story" class="card-btn p-3 rounded-xl text-left">
+            <div class="font-medium">Chat Story</div>
+            <div class="text-[11px] text-slate-400">Dialog gelembung animasi</div>
+          </button>
+          <button type="button" data-style="timeline" class="card-btn p-3 rounded-xl text-left">
+            <div class="font-medium">Timeline Kapsul</div>
+            <div class="text-[11px] text-slate-400">Alur waktu & momen</div>
           </button>
         </div>
-
-        <textarea
-          id="ideaInput"
-          rows="3"
-          placeholder="Contoh: 3 kebiasaan kecil pagi hari yang diam-diam bikin otak lebih fokus sepanjang kerja..."
-          class="w-full rounded-xl bg-[#0a0a0c] border border-[#26262e] focus:border-[#6366f1] focus:ring-1 focus:ring-[#6366f1] text-sm text-zinc-100 placeholder-zinc-500 p-3.5 outline-none transition resize-none"
-        ></textarea>
       </div>
 
-      <!-- Theme Selector -->
-      <div class="bg-[#141418] border border-[#26262e] rounded-2xl p-5 sm:p-6 space-y-4">
-        <div>
-          <h2 class="text-base sm:text-lg font-semibold text-white">Pilih Gaya Animasi</h2>
-          <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Semua animasi dirender ringan di browser tanpa generate gambar AI berat.</p>
-        </div>
-        <div id="themeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <!-- Populated by JS -->
+      <div>
+        <label class="block text-xs text-slate-400 mb-2">Durasi Target</label>
+        <div class="grid grid-cols-3 gap-2" id="durationGrid">
+          <button type="button" data-duration="15" class="card-btn py-2.5 rounded-xl font-medium">15 detik</button>
+          <button type="button" data-duration="30" class="card-btn active py-2.5 rounded-xl font-medium">30 detik</button>
+          <button type="button" data-duration="60" class="card-btn py-2.5 rounded-xl font-medium">60 detik</button>
         </div>
       </div>
 
-      <!-- Duration & Aspect Ratio -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="bg-[#141418] border border-[#26262e] rounded-2xl p-5 space-y-3">
-          <h3 class="text-sm font-semibold text-white">Durasi Video</h3>
-          <div class="grid grid-cols-3 gap-2" id="durationPills">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-
-        <div class="bg-[#141418] border border-[#26262e] rounded-2xl p-5 space-y-3">
-          <h3 class="text-sm font-semibold text-white">Rasio Layar</h3>
-          <div class="grid grid-cols-2 gap-2" id="ratioPills">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-      </div>
-
-      <div class="flex justify-end pt-1">
-        <button
-          id="btnToStep2"
-          type="button"
-          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#22d3ee] text-white font-semibold text-sm shadow-lg shadow-indigo-500/20 hover:opacity-95 transition active:scale-[0.98]"
-        >
-          <span>Lanjut ke Step 2</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
-          </svg>
-        </button>
-      </div>
+      <button id="toStep2" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold">
+        Lanjut ke Naskah & Suara →
+      </button>
     </section>
 
-    <!-- ========================================== -->
-    <!-- STEP 2: NASKAH & SUARA AI                  -->
-    <!-- ========================================== -->
-    <section id="step2" class="step-panel hidden space-y-6">
-      <div class="bg-[#141418] border border-[#26262e] rounded-2xl p-5 sm:p-6 space-y-4">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 class="text-lg sm:text-xl font-bold text-white">Naskah & Karakter Suara AI</h2>
-            <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Sunting draf naskah sesuai gayamu, lalu pilih suara narator untuk preview.</p>
-          </div>
-          <span id="scriptMeta" class="px-2.5 py-1 rounded-lg bg-[#0a0a0c] border border-[#26262e] text-[11px] font-medium text-cyan-300 shrink-0">30s • ~65 kata</span>
-        </div>
-
-        <textarea
-          id="scriptInput"
-          rows="7"
-          class="w-full rounded-xl bg-[#0a0a0c] border border-[#26262e] focus:border-[#6366f1] focus:ring-1 focus:ring-[#6366f1] text-sm leading-relaxed text-zinc-100 p-4 outline-none transition resize-y"
-        ></textarea>
-      </div>
-
-      <!-- AI Voice Selector -->
-      <div class="bg-[#141418] border border-[#26262e] rounded-2xl p-5 sm:p-6 space-y-4">
-        <h3 class="text-base font-semibold text-white">Pilih Karakter Suara AI</h3>
-        <div id="voiceGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- Populated by JS -->
-        </div>
-
-        <!-- Pitch & Rate Controls -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#26262e]">
-          <div class="space-y-2">
-            <div class="flex justify-between text-xs">
-              <span class="text-zinc-400">Kecepatan Bicara</span>
-              <span id="rateLabel" class="text-zinc-200 font-medium">Normal (1.0x)</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2" id="ratePresets">
-              <!-- Populated by JS -->
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <div class="flex justify-between text-xs">
-              <span class="text-zinc-400">Nada Suara (Pitch)</span>
-              <span id="pitchLabel" class="text-zinc-200 font-medium">1.0</span>
-            </div>
-            <input
-              id="pitchSlider"
-              type="range"
-              min="0.7"
-              max="1.3"
-              step="0.05"
-              value="1.0"
-              class="w-full accent-[#6366f1] h-2 bg-[#0a0a0c] rounded-lg cursor-pointer"
-            />
-          </div>
-        </div>
-
-        <!-- Preview Speech Action -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-[#26262e]">
-          <div class="flex items-center gap-3">
-            <button
-              id="btnPreviewVoice"
-              type="button"
-              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-200 text-sm font-semibold transition active:scale-[0.98]"
-            >
-              <svg id="voiceIconPlay" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M8 5v14l11-7z"/>
-              </svg>
-              <svg id="voiceIconStop" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M6 6h12v12H6z"/>
-              </svg>
-              <span id="voiceBtnText">Preview Suara AI</span>
-            </button>
-
-            <div id="audioWave" class="flex items-center gap-1 h-6 px-2" aria-hidden="true">
-              <div class="wave-bar"></div>
-              <div class="wave-bar"></div>
-              <div class="wave-bar"></div>
-              <div class="wave-bar"></div>
-              <div class="wave-bar"></div>
-            </div>
-          </div>
-
-          <p class="text-[11px] text-zinc-500 sm:text-right max-w-xs">
-            Prototipe memakai <span class="text-zinc-300">Web Speech API</span> browser. Siap dihubungkan ke endpoint Vercel <code class="text-cyan-400">/api/tts</code>.
-          </p>
-        </div>
-      </div>
-
-      <div class="flex flex-col-reverse sm:flex-row justify-between gap-3 pt-1">
-        <button
-          id="btnBackToStep1"
-          type="button"
-          class="px-5 py-3 rounded-xl bg-[#141418] hover:bg-[#1c1c22] border border-[#26262e] text-zinc-300 font-medium text-sm transition"
-        >
-          Kembali
-        </button>
-        <button
-          id="btnToStep3"
-          type="button"
-          class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#22d3ee] text-white font-semibold text-sm shadow-lg shadow-indigo-500/20 hover:opacity-95 transition active:scale-[0.98]"
-        >
-          <span>Lanjut ke Step 3</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
-          </svg>
+    <!-- STEP 2 -->
+    <section id="step-2" class="panel rounded-2xl p-4 space-y-4 hidden">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold text-base">Step 2 — Naskah & Suara AI</h2>
+        <button id="btnBuildScript" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs">
+          Susun Ulang
         </button>
       </div>
-    </section>
 
-    <!-- ========================================== -->
-    <!-- STEP 3: STORYBOARD & PROMPT OTOMATIS       -->
-    <!-- ========================================== -->
-    <section id="step3" class="step-panel hidden space-y-6">
-      <div class="bg-[#141418] border border-[#26262e] rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Naskah Voice-Over</label>
+        <textarea id="scriptInput" rows="5" class="w-full rounded-xl bg-[#0c0f16] border border-slate-700/80 px-3 py-2.5 text-slate-100 outline-none focus:border-cyan-400"></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
         <div>
-          <h2 class="text-lg sm:text-xl font-bold text-white">Storyboard & Prompt Animasi</h2>
-          <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">
-            Naskah otomatis dipecah per scene dengan arahan visual untuk tema <span id="storyboardThemeLabel" class="text-[#22d3ee] font-medium"></span>.
-          </p>
+          <label class="block text-xs text-slate-400 mb-1">Karakter Suara</label>
+          <select id="voicePreset" class="w-full rounded-xl bg-[#0c0f16] border border-slate-700/80 px-3 py-2.5 text-slate-100">
+            <option value="narrator_calm">Narator Tenang (id-ID)</option>
+            <option value="energetic">Host Cepat & Tegas</option>
+            <option value="deep">Suara Berat / Sinematik</option>
+          </select>
         </div>
-        <button
-          id="btnAddScene"
-          type="button"
-          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] hover:bg-[#1c1c22] border border-[#26262e] text-xs sm:text-sm font-medium text-zinc-200 transition shrink-0"
-        >
-          <svg class="w-4 h-4 text-[#22d3ee]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-          </svg>
-          Tambah Scene
-        </button>
-      </div>
-
-      <!-- Handoff ke Claude / AI Lain -->
-      <div class="bg-[#141418] border border-cyan-500/30 rounded-2xl p-5 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-cyan-500/15 text-[#22d3ee] text-[10px] font-semibold mb-1.5">
-              CLAUDE / AI HANDOFF
-            </div>
-            <h3 class="text-base font-bold text-white">Handoff ke Claude / AI Lain</h3>
-            <p class="text-xs text-zinc-400 mt-0.5">Salin paket scene ke Claude untuk memperdalam alur & pose karakter, lalu tempel hasil JSON-nya di sini.</p>
-          </div>
-          <button
-            id="btnCopyClaudePack"
-            type="button"
-            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-200 text-xs sm:text-sm font-semibold transition active:scale-[0.98] shrink-0"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75"/>
-            </svg>
-            Salin Paket Scene (untuk Claude)
+        <div class="flex items-end">
+          <button id="btnPreviewVoice" class="w-full py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-medium">
+            ▶ Tes Suara
           </button>
         </div>
-
-        <div class="space-y-2">
-          <label for="claudeJsonInput" class="text-xs font-medium text-zinc-300">Tempel Hasil JSON dari Claude</label>
-          <textarea
-            id="claudeJsonInput"
-            rows="4"
-            placeholder='Contoh: [{"title":"Pembuka","narration":"...","duration":7,"pose":"wave","prop":"scroll","bgMood":"night","prompt":"..."}]'
-            class="w-full rounded-xl bg-[#0a0a0c] border border-[#26262e] focus:border-[#22d3ee] focus:ring-1 focus:ring-[#22d3ee] text-xs font-mono text-zinc-200 placeholder-zinc-600 p-3.5 outline-none transition resize-y"
-          ></textarea>
-          <div class="flex justify-end">
-            <button
-              id="btnApplyClaudeJson"
-              type="button"
-              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#6366f1] hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition active:scale-[0.98]"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
-              </svg>
-              Terapkan ke Storyboard
-            </button>
-          </div>
-        </div>
       </div>
 
-      <div id="scenesContainer" class="space-y-4">
-        <!-- Populated by JS -->
-      </div>
-
-      <div class="flex flex-col-reverse sm:flex-row justify-between gap-3 pt-1">
-        <button
-          id="btnBackToStep2"
-          type="button"
-          class="px-5 py-3 rounded-xl bg-[#141418] hover:bg-[#1c1c22] border border-[#26262e] text-zinc-300 font-medium text-sm transition"
-        >
-          Kembali
-        </button>
-        <button
-          id="btnToStep4"
-          type="button"
-          class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#22d3ee] text-white font-semibold text-sm shadow-lg shadow-indigo-500/20 hover:opacity-95 transition active:scale-[0.98]"
-        >
-          <span>Lanjut ke Step 4</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
-          </svg>
+      <div class="flex gap-2">
+        <button data-back="1" class="w-1/3 py-3 rounded-xl bg-slate-800 font-medium">← Kembali</button>
+        <button id="toStep3" class="w-2/3 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold">
+          Lanjut ke Storyboard Claude →
         </button>
       </div>
     </section>
 
-    <!-- ========================================== -->
-    <!-- STEP 4: GABUNG AUDIO, GENERATE & SIMPAN    -->
-    <!-- ========================================== -->
-    <section id="step4" class="step-panel hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
-
-        <!-- Live Canvas Preview -->
-        <div class="lg:col-span-3 bg-[#141418] border border-[#26262e] rounded-2xl p-4 sm:p-5 space-y-4">
-          <div class="flex items-center justify-between text-xs text-zinc-400">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span id="previewBadge" class="font-medium text-zinc-200">Live Canvas Preview</span>
-            </div>
-            <span id="previewRatioBadge" class="px-2 py-0.5 rounded bg-[#0a0a0c] border border-[#26262e]">9:16</span>
-          </div>
-
-          <div class="w-full flex justify-center bg-[#0a0a0c] border border-[#26262e] rounded-xl p-3 overflow-hidden">
-            <canvas
-              id="studioCanvas"
-              class="rounded-lg shadow-2xl max-w-full"
-            ></canvas>
-          </div>
-
-          <!-- Progress Bar -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span id="playbackSceneLabel" class="text-zinc-300 font-medium">Scene 1 / 4</span>
-              <span id="playbackTimeLabel" class="text-zinc-400 font-mono">00:00 / 00:30</span>
-            </div>
-            <div class="w-full h-2 bg-[#0a0a0c] border border-[#26262e] rounded-full overflow-hidden">
-              <div id="playbackProgress" class="h-full bg-gradient-to-r from-[#6366f1] to-[#22d3ee] w-0 transition-[width] duration-75"></div>
-            </div>
-          </div>
-
-          <!-- Playback Controls -->
-          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-            <button
-              id="btnRestartCanvas"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0a0a0c] hover:bg-[#1c1c22] border border-[#26262e] text-xs font-medium text-zinc-300 transition"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182"/>
-              </svg>
-              Ulang
-            </button>
-            <button
-              id="btnPlayPauseCanvas"
-              type="button"
-              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#0a0a0c] hover:bg-zinc-200 text-xs sm:text-sm font-semibold transition active:scale-[0.98]"
-            >
-              <svg id="canvasIconPlay" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M8 5v14l11-7z"/>
-              </svg>
-              <svg id="canvasIconPause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
-              </svg>
-              <span id="playPauseText">Putar Preview</span>
-            </button>
-            <button
-              id="btnSpeakStep4"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-xs font-medium text-indigo-200 transition"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>
-              </svg>
-              Preview Suara
-            </button>
-          </div>
-        </div>
-
-        <!-- Export & Save Panel -->
-        <div class="lg:col-span-2 bg-[#141418] border border-[#26262e] rounded-2xl p-5 space-y-5">
-          <div>
-            <h2 class="text-lg font-bold text-white">Generate & Simpan</h2>
-            <p class="text-xs text-zinc-400 mt-0.5">Rekam animasi Canvas langsung menjadi file video WebM di browser HP/desktop.</p>
-          </div>
-
-          <div class="space-y-2.5 text-xs bg-[#0a0a0c] border border-[#26262e] rounded-xl p-3.5">
-            <div class="flex justify-between"><span class="text-zinc-500">Tema</span><span id="summaryTheme" class="text-zinc-200 font-medium">-</span></div>
-            <div class="flex justify-between"><span class="text-zinc-500">Durasi</span><span id="summaryDuration" class="text-zinc-200 font-medium">-</span></div>
-            <div class="flex justify-between"><span class="text-zinc-500">Total Scene</span><span id="summaryScenes" class="text-zinc-200 font-medium">-</span></div>
-            <div class="flex justify-between"><span class="text-zinc-500">Narator</span><span id="summaryVoice" class="text-zinc-200 font-medium">-</span></div>
-          </div>
-
-          <!-- Recording status -->
-          <div id="recordingBox" class="hidden rounded-xl bg-red-500/10 border border-red-500/30 p-3 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="flex items-center gap-2 text-red-300 font-medium">
-                <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                Merekam video...
-              </span>
-              <span id="recordingPct" class="text-red-200 font-mono">0%</span>
-            </div>
-            <div class="w-full h-1.5 bg-[#0a0a0c] rounded-full overflow-hidden">
-              <div id="recordingBar" class="h-full bg-red-500 w-0"></div>
-            </div>
-          </div>
-
-          <div class="space-y-2.5">
-            <button
-              id="btnRecordVideo"
-              type="button"
-              class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#22d3ee] text-white font-semibold text-sm shadow-lg shadow-indigo-500/20 hover:opacity-95 transition active:scale-[0.98]"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z"/>
-              </svg>
-              <span>Generate Video (WebM)</span>
-            </button>
-
-            <button
-              id="btnDownloadVideo"
-              type="button"
-              disabled
-              class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#0a0a0c] border border-[#26262e] text-zinc-500 font-semibold text-sm transition disabled:opacity-50 disabled:cursor-not-allowed enabled:text-cyan-300 enabled:border-cyan-500/40 enabled:hover:bg-cyan-500/10"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
-              </svg>
-              <span>Download WebM</span>
-            </button>
-
-            <button
-              id="btnSaveProject"
-              type="button"
-              class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#1c1c22] hover:bg-[#24242c] border border-[#26262e] text-zinc-100 font-semibold text-sm transition active:scale-[0.98]"
-            >
-              <svg class="w-4 h-4 text-[#6366f1]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"/>
-              </svg>
-              <span>Simpan Proyek</span>
-            </button>
-          </div>
-
-          <p class="text-[11px] text-zinc-500 leading-relaxed">
-            Video WebM dapat langsung diputar di Chrome/Android atau diunggah. Untuk penyimpanan cloud lintas perangkat, state JSON siap disambungkan ke tabel <code class="text-indigo-300">projects</code> Supabase.
-          </p>
-        </div>
+    <!-- STEP 3 -->
+    <section id="step-3" class="panel rounded-2xl p-4 space-y-4 hidden">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold text-base">Step 3 — Handoff Prompt ke Claude</h2>
+        <button id="btnCopyClaudePrompt" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs">
+          Salin Paket Scene
+        </button>
       </div>
 
-      <div class="flex justify-start pt-1">
-        <button
-          id="btnBackToStep3"
-          type="button"
-          class="px-5 py-3 rounded-xl bg-[#141418] hover:bg-[#1c1c22] border border-[#26262e] text-zinc-300 font-medium text-sm transition"
-        >
-          Kembali ke Storyboard
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Salin paket scene di bawah, olah di Claude/AI lain bila perlu, lalu tempel JSON hasilnya untuk langsung dipasang ke animator Canvas.
+      </p>
+
+      <textarea id="claudePromptBox" rows="6" readonly class="w-full rounded-xl bg-[#090c12] border border-slate-800 px-3 py-2 text-[11px] font-mono text-slate-300"></textarea>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Tempel Hasil JSON dari Claude</label>
+        <textarea id="claudeJsonInput" rows="5" class="w-full rounded-xl bg-[#0c0f16] border border-slate-700/80 px-3 py-2 text-[11px] font-mono text-emerald-200" placeholder='[{"title":"Scene 1","narration":"...","pose":"talk","bgMood":"night","prop":"scroll","duration":8}]'></textarea>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="btnApplyJson" class="flex-1 py-2.5 rounded-xl bg-emerald-600/25 border border-emerald-400/50 text-emerald-200 font-medium">
+          Terapkan ke Storyboard
+        </button>
+        <button id="btnResetScenes" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300">
+          Auto Split
+        </button>
+      </div>
+
+      <div id="sceneListPreview" class="space-y-2 max-h-56 overflow-y-auto"></div>
+
+      <div class="flex gap-2">
+        <button data-back="2" class="w-1/3 py-3 rounded-xl bg-slate-800 font-medium">← Kembali</button>
+        <button id="toStep4" class="w-2/3 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold">
+          Buka Canvas & Render →
         </button>
       </div>
     </section>
 
-  </main>
-
-  <!-- FOOTER -->
-  <footer class="border-t border-[#26262e] py-5 px-4 text-center text-xs text-zinc-500">
-    RikVerse Animation Studio &bull; <span class="text-zinc-400">rikverse.my.id</span>
-  </footer>
-
-  <!-- SAVED PROJECTS DRAWER / MODAL -->
-  <div id="historyDrawer" class="fixed inset-0 z-50 hidden">
-    <div id="historyBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
-    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-[#0e0e12] border-l border-[#26262e] shadow-2xl flex flex-col">
-      <div class="px-5 h-16 border-b border-[#26262e] flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-white text-base">Riwayat Proyek</h3>
-          <p class="text-[11px] text-zinc-400">Tersimpan otomatis di penyimpanan browser ini</p>
-        </div>
-        <button
-          id="btnCloseHistory"
-          type="button"
-          class="p-2 rounded-lg hover:bg-[#1c1c22] text-zinc-400 hover:text-white transition"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-        </button>
+    <!-- STEP 4 -->
+    <section id="step-4" class="panel rounded-2xl p-4 space-y-4 hidden">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold text-base">Step 4 — Preview, Rekam & Simpan</h2>
+        <span id="sceneIndicator" class="text-xs text-cyan-300 font-mono">Scene 1 / 1</span>
       </div>
 
-      <div id="historyList" class="flex-1 overflow-y-auto p-4 space-y-3">
-        <!-- Populated by JS -->
+      <div class="rounded-2xl overflow-hidden border border-slate-700/80 bg-black">
+        <canvas id="animCanvas" width="720" height="1280" class="w-full aspect-[9/16] block"></canvas>
       </div>
-    </aside>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btnPlayToggle" class="py-2.5 rounded-xl bg-indigo-600 font-semibold">Play</button>
+        <button id="btnRecordWebM" class="py-2.5 rounded-xl bg-rose-600/80 hover:bg-rose-500 font-semibold">Rekam WebM</button>
+        <button id="btnSaveProject" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold">Simpan DB</button>
+      </div>
+
+      <div id="exportArea" class="hidden p-3 rounded-xl bg-[#0c0f16] border border-cyan-500/40 flex items-center justify-between gap-2">
+        <span class="text-xs text-cyan-200">Video WebM siap diunduh</span>
+        <a id="downloadLink" download="rikverse-animation.webm" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-semibold text-xs">
+          Download
+        </a>
+      </div>
+
+      <button data-back="3" class="w-full py-2.5 rounded-xl bg-slate-800 font-medium">← Kembali ke Storyboard</button>
+    </section>
   </div>
 
-  <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3">
-    <div class="px-4 py-2.5 rounded-xl bg-[#18181f] border border-[#2e2e38] shadow-xl text-xs sm:text-sm font-medium text-zinc-100 flex items-center gap-2">
-      <span class="w-2 h-2 rounded-full bg-[#22d3ee]"></span>
-      <span id="toastText">Tersimpan!</span>
+  <!-- History Drawer -->
+  <div id="historyDrawer" class="fixed inset-0 bg-black/70 hidden z-50 flex justify-end">
+    <div class="w-full max-w-sm bg-[#0e121b] border-l border-slate-800 h-full p-4 flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-semibold">Riwayat Proyek</h3>
+        <button id="btnCloseHistory" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs">Tutup</button>
+      </div>
+      <div id="historyList" class="space-y-2 overflow-y-auto flex-1"></div>
     </div>
   </div>
 
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-900 border border-cyan-400/60 text-cyan-200 text-xs hidden z-50"></div>
+
   <script>
-    /*************************************************************
-     * RIKVERSE ANIMATION STUDIO — STATE & DATA CONFIG
-     *************************************************************/
-    const STORAGE_KEY = 'rikverse_animation_projects_v1';
+    const SUPABASE_URL = "https://prwgrhozkutuxjrhbvgt.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_U9R7ZAXuCkD8ENcJ48_zyA_YsUgy5n5";
+    const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-    const STEPS = [
-      { id: 1, label: 'Ide & Gaya' },
-      { id: 2, label: 'Suara AI' },
-      { id: 3, label: 'Storyboard' },
-      { id: 4, label: 'Generate' }
-    ];
-
-    const RANDOM_IDEAS = [
-      '3 kebiasaan kecil pagi hari yang diam-diam bikin otak lebih fokus dan tenang sepanjang hari.',
-      'Kenapa orang yang jarang pamer justru sering lebih cepat mencapai kestabilan finansial.',
-      'Cara menjawab pertanyaan canggung dari kerabat atau teman tanpa merusak suasana.',
-      'Fakta psikologi di balik kenapa kita sering menunda pekerjaan penting padahal cuma butuh 5 menit.',
-      'Perbedaan antara sibuk seharian dan benar-benar produktif dalam menyelesaikan target utama.',
-      'Aturan 48 jam sebelum membeli barang mahal agar terhindar dari penyesalan finansial.',
-      '3 kalimat sederhana yang bikin komunikasi kerja terdengar lebih tegas namun tetap sopan.',
-      'Momen sejarah singkat tentang bagaimana pencatatan tertulis mengubah cara manusia berdagang.'
-    ];
-
-    const THEMES = [
+    const IDEAS = [
       {
-        id: 'kinetic',
-        name: 'Tipografi Sinematik',
-        tag: 'Kinetic Quote',
-        desc: 'Teks muncul halus per baris di atas latar gelap minimalis dengan aksen garis tipis.',
-        promptHint: 'Latar gelap #0a0a0c, teks putih besar rata tengah muncul fade-up, garis aksen indigo-cyan bergerak pelan.',
-        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14"/>`
+        title: "Sejarah Pencatatan Dagang",
+        idea: "Bagaimana catatan tertulis mengubah cara manusia berdagang dari barter ke sistem akun modern."
       },
       {
-        id: 'uicard',
-        name: 'UI Motion Card',
-        tag: 'Modern Card',
-        desc: 'Kartu antarmuka bersih lengkap dengan badge nomor scene dan indikator progres.',
-        promptHint: 'Kartu gelap melayang #141418 dengan border tipis, badge scene cyan, animasi slide-in halus.',
-        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h12A2.25 2.25 0 0120.25 6v12A2.25 2.25 0 0118 20.25H6A2.25 2.25 0 013.75 18V6z"/><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 10.5h9M7.5 14.25h5.25"/>`
+        title: "Kenapa Fokus 15 Menit Lebih Kuat",
+        idea: "Eksperimen sederhana tentang distraksi notifikasi dan ritme kerja pendek."
       },
       {
-        id: 'chat',
-        name: 'Chat Story Simulator',
-        tag: 'Dialog Interaktif',
-        desc: 'Gelembung percakapan muncul bergantian lengkap dengan animasi indikator mengetik.',
-        promptHint: 'Gelembung chat kiri/kanan muncul berurutan dengan efek typing dots sebelum teks utama tampil.',
-        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm3.75 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm3.75 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM2.25 12c0-4.97 4.477-9 10-9s10 4.03 10 9-4.477 9-10 9a10.9 10.9 0 01-4.136-.803L3.75 21l1.163-3.672A8.59 8.59 0 012.25 12z"/>`
-      },
-      {
-        id: 'timeline',
-        name: 'Timeline Perjalanan',
-        tag: 'Urutan Tahap',
-        desc: 'Garis waktu vertikal dengan titik aktif yang berpindah dari satu scene ke scene berikutnya.',
-        promptHint: 'Garis vertikal di sisi kiri dengan node menyala cyan sesuai urutan scene dan teks di kanan.',
-        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-9h.008M15 12h.008M9 15h.008M12 3a9 9 0 100 18 9 9 0 000-18z"/>`
-      },
-      {
-        id: 'data',
-        name: 'Infografis Data Motion',
-        tag: 'Visual Angka',
-        desc: 'Grafik batang minimalis dan angka persentase yang bergerak naik secara dinamis.',
-        promptHint: 'Angka metrik berhitung naik dari 0 dan 3 grafik batang animasi tumbuh ke atas dengan warna indigo-cyan.',
-        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>`
+        title: "Rahasia Negosiasi Tenang",
+        idea: "Tiga pola jeda bicara saat diskusi harga agar tidak kehilangan posisi."
       }
-    ];
-
-    const DURATIONS = [15, 30, 60];
-    const RATIOS = [
-      { id: '9:16', label: '9:16 Vertikal', sub: 'Reels / Shorts' },
-      { id: '16:9', label: '16:9 Horizontal', sub: 'YouTube / Web' }
-    ];
-
-    const VOICES = [
-      { id: 'ardi', name: 'Ardi', desc: 'Pria • Tegas & Tenang', pitchBias: -0.1, gender: 'm' },
-      { id: 'nisa', name: 'Nisa', desc: 'Wanita • Hangat & Jelas', pitchBias: 0.1, gender: 'f' },
-      { id: 'raka', name: 'Raka', desc: 'Pria • Santai & Muda', pitchBias: 0.0, gender: 'm' },
-      { id: 'maya', name: 'Maya', desc: 'Wanita • Elegan & Serius', pitchBias: 0.05, gender: 'f' }
-    ];
-
-    const RATE_PRESETS = [
-      { label: 'Lambat', value: 0.85 },
-      { label: 'Normal', value: 1.0 },
-      { label: 'Cepat', value: 1.2 }
     ];
 
     const state = {
       step: 1,
-      idea: '',
-      themeId: 'kinetic',
+      title: "Sejarah Pencatatan Dagang",
+      idea: IDEAS[0].idea,
+      style: "kinetic",
       duration: 30,
-      ratio: '9:16',
-      script: '',
-      voiceId: 'ardi',
-      rate: 1.0,
-      pitch: 1.0,
-      scenes: []
+      voice: "narrator_calm",
+      script: "",
+      scenes: [],
+      playing: false,
+      elapsed: 0,
+      projects: []
     };
 
-    // Canvas & Recording state
-    let rafId = null;
-    let isPlaying = false;
-    let elapsed = 0; // seconds
-    let lastTimestamp = 0;
-    let isRecording = false;
-    let mediaRecorder = null;
-    let recordedChunks = [];
-    let recordedBlobUrl = null;
-    let isSpeaking = false;
+    const $ = (id) => document.getElementById(id);
+    const toast = (msg) => {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add("hidden"), 2400);
+    };
 
-    /*************************************************************
-     * UTILITIES
-     *************************************************************/
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toastText').textContent = msg;
-      toast.classList.remove('opacity-0', 'translate-y-3');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-3');
-      }, 2600);
-    }
-
-    function formatTime(sec) {
-      const s = Math.max(0, Math.floor(sec));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
-    }
-
-    function getTheme(id) {
-      return THEMES.find(t => t.id === id) || THEMES[0];
-    }
-
-    function getVoice(id) {
-      return VOICES.find(v => v.id === id) || VOICES[0];
-    }
-
-    function getTotalSceneDuration() {
-      return state.scenes.reduce((acc, sc) => acc + Number(sc.duration || 5), 0) || state.duration;
-    }
-
-    /*************************************************************
-     * RENDER STEP INDICATOR & NAVIGATION
-     *************************************************************/
-    function renderStepIndicator() {
-      const nav = document.getElementById('stepIndicator');
-      nav.innerHTML = STEPS.map(s => {
-        const active = state.step === s.id;
-        const done = state.step > s.id;
-        return `
-          <button type="button" onclick="goToStep(${s.id})" class="text-left group focus:outline-none">
-            <div class="h-1.5 rounded-full mb-2 transition-all ${
-              active ? 'bg-gradient-to-r from-[#6366f1] to-[#22d3ee]' : done ? 'bg-[#6366f1]/60' : 'bg-[#26262e]'
-            }"></div>
-            <div class="flex items-center gap-1.5">
-              <span class="text-[10px] sm:text-xs font-bold ${
-                active ? 'text-[#22d3ee]' : done ? 'text-indigo-300' : 'text-zinc-500'
-              }">0${s.id}</span>
-              <span class="text-[10px] sm:text-xs font-medium truncate ${
-                active ? 'text-white' : done ? 'text-zinc-300' : 'text-zinc-500'
-              }">${s.label}</span>
-            </div>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function goToStep(stepNum) {
-      if (stepNum < 1 || stepNum > 4) return;
-      stopSpeech();
-      pauseCanvas();
-
-      // Auto-populate if jumping forward cleanly
-      if (stepNum === 2 && !state.script.trim()) {
-        state.script = generateScriptDraft(state.idea || RANDOM_IDEAS[0], state.duration);
-        document.getElementById('scriptInput').value = state.script;
-      }
-      if (stepNum === 3 && state.scenes.length === 0) {
-        buildScenesFromScript();
-      }
-
-      state.step = stepNum;
-      document.querySelectorAll('.step-panel').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`step${stepNum}`).classList.remove('hidden');
-      renderStepIndicator();
-
-      if (stepNum === 2) updateScriptMeta();
-      if (stepNum === 3) renderScenes();
-      if (stepNum === 4) {
-        updateStep4Summary();
-        resizeCanvas();
-        drawCanvasFrame(elapsed);
-      }
-
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    /*************************************************************
-     * STEP 1 RENDER & LOGIC
-     *************************************************************/
-    function renderStep1Controls() {
-      // Themes
-      const themeGrid = document.getElementById('themeGrid');
-      themeGrid.innerHTML = THEMES.map(t => {
-        const selected = state.themeId === t.id;
-        return `
-          <button
-            type="button"
-            onclick="selectTheme('${t.id}')"
-            class="text-left p-4 rounded-xl border transition flex flex-col gap-2.5 ${
-              selected
-                ? 'bg-indigo-500/10 border-[#6366f1] shadow-lg shadow-indigo-500/10'
-                : 'bg-[#0a0a0c] border-[#26262e] hover:border-zinc-600'
-            }"
-          >
-            <div class="flex items-center justify-between w-full">
-              <div class="w-9 h-9 rounded-lg flex items-center justify-center ${
-                selected ? 'bg-gradient-to-br from-[#6366f1] to-[#22d3ee] text-white theme-badge-anim' : 'bg-[#141418] border border-[#26262e] text-zinc-300'
-              }">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  ${t.icon}
-                </svg>
-              </div>
-              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                selected ? 'bg-cyan-500/15 text-[#22d3ee]' : 'bg-[#141418] text-zinc-400'
-              }">${t.tag}</span>
-            </div>
-            <div>
-              <div class="text-sm font-semibold text-white">${t.name}</div>
-              <div class="text-[11px] text-zinc-400 mt-0.5 leading-snug">${t.desc}</div>
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      // Durations
-      document.getElementById('durationPills').innerHTML = DURATIONS.map(d => {
-        const selected = state.duration === d;
-        return `
-          <button
-            type="button"
-            onclick="selectDuration(${d})"
-            class="py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition ${
-              selected
-                ? 'bg-[#6366f1] border-[#6366f1] text-white'
-                : 'bg-[#0a0a0c] border-[#26262e] text-zinc-300 hover:border-zinc-600'
-            }"
-          >${d} Detik</button>
-        `;
-      }).join('');
-
-      // Ratios
-      document.getElementById('ratioPills').innerHTML = RATIOS.map(r => {
-        const selected = state.ratio === r.id;
-        return `
-          <button
-            type="button"
-            onclick="selectRatio('${r.id}')"
-            class="py-2 px-3 rounded-xl border text-left transition ${
-              selected
-                ? 'bg-indigo-500/15 border-[#22d3ee] text-white'
-                : 'bg-[#0a0a0c] border-[#26262e] text-zinc-300 hover:border-zinc-600'
-            }"
-          >
-            <div class="text-xs sm:text-sm font-semibold">${r.label}</div>
-            <div class="text-[10px] text-zinc-400">${r.sub}</div>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function selectTheme(id) {
-      state.themeId = id;
-      renderStep1Controls();
-    }
-
-    function selectDuration(d) {
-      state.duration = d;
-      renderStep1Controls();
-    }
-
-    function selectRatio(r) {
-      state.ratio = r;
-      renderStep1Controls();
-    }
-
-    function generateScriptDraft(idea, duration) {
-      const cleanIdea = idea.trim().replace(/\.+$/, '');
-      if (duration === 15) {
-        return [
-          `Pernah kepikiran tentang hal ini? ${cleanIdea}.`,
-          `Kuncinya bukan di langkah besar yang melelahkan, tapi konsistensi kecil yang dilakukan tiap hari.`,
-          `Mulai dari satu perubahan sederhana hari ini, dan rasakan bedanya dalam seminggu.`
-        ].join('\n\n');
-      }
-      if (duration === 60) {
-        return [
-          `Banyak orang mengabaikan hal ini, padahal dampaknya besar: ${cleanIdea}.`,
-          `Di awal, perubahan memang sering terasa lambat dan tidak langsung kelihatan hasilnya.`,
-          `Namun secara psikologis, otak kita menyukai pola yang jelas dan berulang tanpa tekanan berlebih.`,
-          `Coba pisahkan satu waktu khusus setiap hari hanya untuk menerapkan langkah paling mudah terlebih dahulu.`,
-          `Jangan menunggu sempurna untuk memulai, karena konsistensi kecil selalu menang melawan rencana besar yang tertunda.`,
-          `Simpan catatan ini sebagai pengingat sederhana untuk langkahmu berikutnya.`
-        ].join('\n\n');
-      }
-      // 30s default
-      return [
-        `Ada satu hal penting yang jarang disadari banyak orang: ${cleanIdea}.`,
-        `Sering kali kita terjebak ingin hasil cepat, padahal sistem yang tenang jauh lebih tahan lama.`,
-        `Fokus saja pada satu langkah kecil yang paling realistis untuk dilakukan hari ini.`,
-        `Pelan tapi terarah—itu jauh lebih kuat daripada sibuk tapi kehilangan fokus.`
-      ].join('\n\n');
-    }
-
-    /*************************************************************
-     * STEP 2: VOICES & WEB SPEECH API
-     *************************************************************/
-    function renderStep2Controls() {
-      document.getElementById('voiceGrid').innerHTML = VOICES.map(v => {
-        const selected = state.voiceId === v.id;
-        return `
-          <button
-            type="button"
-            onclick="selectVoice('${v.id}')"
-            class="flex items-center gap-3 p-3.5 rounded-xl border text-left transition ${
-              selected
-                ? 'bg-indigo-500/10 border-[#6366f1]'
-                : 'bg-[#0a0a0c] border-[#26262e] hover:border-zinc-600'
-            }"
-          >
-            <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${
-              selected ? 'bg-gradient-to-br from-[#6366f1] to-[#22d3ee] text-white' : 'bg-[#141418] text-zinc-300 border border-[#26262e]'
-            }">${v.name[0]}</div>
-            <div class="min-w-0">
-              <div class="text-sm font-semibold text-white">${v.name}</div>
-              <div class="text-[11px] text-zinc-400 truncate">${v.desc}</div>
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      document.getElementById('ratePresets').innerHTML = RATE_PRESETS.map(p => {
-        const selected = Math.abs(state.rate - p.value) < 0.02;
-        return `
-          <button
-            type="button"
-            onclick="selectRate(${p.value}, '${p.label}')"
-            class="py-1.5 rounded-lg border text-[11px] font-medium transition ${
-              selected
-                ? 'bg-[#6366f1] border-[#6366f1] text-white'
-                : 'bg-[#0a0a0c] border-[#26262e] text-zinc-300'
-            }"
-          >${p.label}</button>
-        `;
-      }).join('');
-    }
-
-    function selectVoice(id) {
-      state.voiceId = id;
-      renderStep2Controls();
-    }
-
-    function selectRate(val, label) {
-      state.rate = val;
-      document.getElementById('rateLabel').textContent = `${label} (${val.toFixed(1)}x)`;
-      renderStep2Controls();
-    }
-
-    function updateScriptMeta() {
-      const text = document.getElementById('scriptInput').value.trim();
-      const words = text ? text.split(/\s+/).length : 0;
-      document.getElementById('scriptMeta').textContent = `${state.duration}s • ~${words} kata`;
-    }
-
-    function toggleSpeechPreview() {
-      if (!('speechSynthesis' in window)) {
-        showToast('Browser ini belum mendukung Web Speech API.');
-        return;
-      }
-      if (isSpeaking) {
-        stopSpeech();
-        return;
-      }
-      const text = document.getElementById('scriptInput').value.trim();
-      if (!text) {
-        showToast('Isi naskah terlebih dahulu.');
-        return;
-      }
-
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      const voices = window.speechSynthesis.getVoices();
-      const idVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('id'));
-      if (idVoice) utter.voice = idVoice;
-
-      const selectedVoice = getVoice(state.voiceId);
-      utter.lang = 'id-ID';
-      utter.rate = state.rate;
-      utter.pitch = Math.min(1.6, Math.max(0.6, state.pitch + selectedVoice.pitchBias));
-
-      utter.onstart = () => setSpeakingUI(true);
-      utter.onend = () => setSpeakingUI(false);
-      utter.onerror = () => setSpeakingUI(false);
-
-      window.speechSynthesis.speak(utter);
-    }
-
-    function stopSpeech() {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-      setSpeakingUI(false);
-    }
-
-    function setSpeakingUI(active) {
-      isSpeaking = active;
-      document.getElementById('voiceIconPlay').classList.toggle('hidden', active);
-      document.getElementById('voiceIconStop').classList.toggle('hidden', !active);
-      document.getElementById('voiceBtnText').textContent = active ? 'Hentikan Preview' : 'Preview Suara AI';
-      document.getElementById('audioWave').classList.toggle('playing', active);
-    }
-
-    /*************************************************************
-     * STEP 3: STORYBOARD AUTO-SPLIT & CLAUDE HANDOFF
-     *************************************************************/
-    const VALID_POSES = ['idle', 'talk', 'point', 'think', 'wave'];
-    const VALID_PROPS = ['coin', 'scroll', 'clock', 'bulb', 'chat', 'none'];
-    const VALID_MOODS = ['night', 'dawn', 'gold', 'teal'];
-
-    function buildScenesFromScript() {
-      const theme = getTheme(state.themeId);
-      const raw = document.getElementById('scriptInput').value.trim();
-      let parts = raw.split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
-
-      if (parts.length === 1) {
-        parts = raw.split(/(?<=[.?!])\s+/).map(s => s.trim()).filter(Boolean);
-      }
-
-      const targetCount = state.duration === 15 ? 3 : state.duration === 60 ? 6 : 4;
-      if (parts.length === 0) {
-        parts = ['Mulai dari satu ide utama yang jelas.', 'Tambahkan penjelasan singkat dan kuat.', 'Akhiri dengan ajakan refleksi.'];
-      }
-      const sliced = parts.slice(0, Math.max(3, Math.min(6, parts.length || targetCount)));
-      const perScene = Math.max(3, Math.round(state.duration / sliced.length));
-
-      state.scenes = sliced.map((txt, idx) => ({
-        id: Date.now() + idx,
-        title: `Scene ${idx + 1}`,
-        duration: perScene,
-        narration: txt,
-        pose: VALID_POSES[idx % VALID_POSES.length],
-        prop: VALID_PROPS[idx % (VALID_PROPS.length - 1)],
-        bgMood: VALID_MOODS[idx % VALID_MOODS.length],
-        prompt: `Scene ${idx + 1}: ${theme.promptHint}`
-      }));
-    }
-
-    function copyClaudePackage() {
-      const theme = getTheme(state.themeId);
-      const totalDur = getTotalSceneDuration();
-      const promptBlock = [
-        `Kamu adalah sutradara storyboard untuk animasi 2D flat-vector di RikVerse Animation Studio (rikverse.my.id).`,
-        ``,
-        `DATA PROYEK:`,
-        `- Ide utama: ${state.idea || state.scenes[0]?.narration || 'Cerita edukasi singkat'}`,
-        `- Gaya visual: ${theme.name} (${theme.tag})`,
-        `- Target durasi total: ${totalDur} detik`,
-        `- Scene saat ini:`,
-        JSON.stringify(state.scenes.map(s => ({
-          title: s.title || '',
-          narration: s.narration,
-          duration: Number(s.duration || 5),
-          pose: s.pose || 'talk',
-          prop: s.prop || 'bulb',
-          bgMood: s.bgMood || 'night',
-          prompt: s.prompt || ''
-        })), null, 2),
-        ``,
-        `INSTRUKSI OUTPUT (WAJIB):`,
-        `Perbaiki alur cerita, kekuatan narasi bahasa Indonesia, dan variasi visual tiap scene.`,
-        `Kembalikan HANYA array JSON valid (tanpa penjelasan lain) dengan field berikut di setiap objek:`,
-        `- "title": judul singkat scene (string)`,
-        `- "narration": teks narasi bahasa Indonesia yang natural & padat (string)`,
-        `- "duration": durasi dalam detik (number, 3-15)`,
-        `- "pose": salah satu dari "idle" | "talk" | "point" | "think" | "wave"`,
-        `- "prop": salah satu dari "coin" | "scroll" | "clock" | "bulb" | "chat" | "none"`,
-        `- "bgMood": salah satu dari "night" | "dawn" | "gold" | "teal"`,
-        `- "prompt": arahan visual singkat untuk scene tersebut (string)`
-      ].join('\n');
-
-      // Use fallback-safe clipboard copy for iFrame/mobile compatibility
-      const ta = document.createElement('textarea');
-      ta.value = promptBlock;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('Paket scene disalin! Tempel ke Claude.');
-      } catch (e) {
-        showToast('Gagal menyalin otomatis. Coba ulangi.');
-      }
-      document.body.removeChild(ta);
-    }
-
-    function applyClaudeJson() {
-      const rawInput = document.getElementById('claudeJsonInput').value.trim();
-      if (!rawInput) {
-        showToast('Tempel hasil JSON dari Claude terlebih dahulu.');
-        return;
-      }
-
-      // Safely strip optional markdown code fences (```json ... ```)
-      let cleaned = rawInput
-        .replace(/^```(?:json)?\s*/i, '')
-        .replace(/\s*```$/i, '')
-        .trim();
-
-      let parsed;
-      try {
-        parsed = JSON.parse(cleaned);
-      } catch (err) {
-        showToast('Format JSON tidak valid. Pastikan hanya menempel array JSON.');
-        return;
-      }
-
-      if (!Array.isArray(parsed) || parsed.length === 0) {
-        showToast('JSON harus berupa array berisi minimal 1 scene.');
-        return;
-      }
-
-      state.scenes = parsed.map((item, idx) => ({
-        id: Date.now() + idx,
-        title: String(item.title || `Scene ${idx + 1}`),
-        narration: String(item.narration || '').trim() || `Narasi scene ${idx + 1}`,
-        duration: Math.max(2, Math.min(30, Number(item.duration) || 5)),
-        pose: VALID_POSES.includes(item.pose) ? item.pose : 'talk',
-        prop: VALID_PROPS.includes(item.prop) ? item.prop : 'none',
-        bgMood: VALID_MOODS.includes(item.bgMood) ? item.bgMood : 'night',
-        prompt: String(item.prompt || `Arahan visual scene ${idx + 1}`)
-      }));
-
-      renderScenes();
-      if (state.step === 4) {
-        elapsed = 0;
-        updateStep4Summary();
-        drawCanvasFrame(0);
-      }
-      showToast(`${state.scenes.length} scene dari Claude berhasil diterapkan!`);
-    }
-
-    function renderScenes() {
-      const theme = getTheme(state.themeId);
-      document.getElementById('storyboardThemeLabel').textContent = theme.name;
-      const container = document.getElementById('scenesContainer');
-
-      container.innerHTML = state.scenes.map((sc, i) => `
-        <div class="bg-[#141418] border border-[#26262e] rounded-2xl p-4 sm:p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
-                ${sc.title || `Scene ${i + 1}`}
-              </span>
-              <span class="text-xs text-zinc-400 font-mono">${sc.duration} detik</span>
-              <span class="px-2 py-0.5 rounded bg-[#0a0a0c] border border-[#26262e] text-[10px] text-cyan-300">pose: ${sc.pose || 'talk'}</span>
-              <span class="px-2 py-0.5 rounded bg-[#0a0a0c] border border-[#26262e] text-[10px] text-amber-300">prop: ${sc.prop || 'none'}</span>
-              <span class="px-2 py-0.5 rounded bg-[#0a0a0c] border border-[#26262e] text-[10px] text-indigo-300">mood: ${sc.bgMood || 'night'}</span>
-            </div>
-            ${state.scenes.length > 1 ? `
-              <button
-                type="button"
-                onclick="deleteScene(${i})"
-                class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                title="Hapus Scene"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
-                </svg>
-              </button>
-            ` : ''}
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="text-[11px] font-medium text-zinc-400">Narasi Teks</label>
-            <textarea
-              rows="2"
-              oninput="updateScene(${i}, 'narration', this.value)"
-              class="w-full rounded-xl bg-[#0a0a0c] border border-[#26262e] focus:border-[#6366f1] text-xs sm:text-sm text-zinc-100 p-3 outline-none resize-none"
-            >${sc.narration}</textarea>
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="text-[11px] font-medium text-[#22d3ee]">Prompt Storyboard / Arahan Visual</label>
-            <textarea
-              rows="2"
-              oninput="updateScene(${i}, 'prompt', this.value)"
-              class="w-full rounded-xl bg-[#0a0a0c] border border-[#26262e] focus:border-[#22d3ee] text-xs text-zinc-300 p-3 outline-none resize-none"
-            >${sc.prompt}</textarea>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function updateScene(idx, field, val) {
-      if (state.scenes[idx]) state.scenes[idx][field] = val;
-    }
-
-    function deleteScene(idx) {
-      state.scenes.splice(idx, 1);
-      renderScenes();
-    }
-
-    function addScene() {
-      const theme = getTheme(state.themeId);
-      state.scenes.push({
-        id: Date.now(),
-        duration: 5,
-        narration: 'Tambahkan poin narasi baru di scene ini.',
-        prompt: `Scene ${state.scenes.length + 1}: ${theme.promptHint}`
+    function setStep(n) {
+      state.step = n;
+      [1, 2, 3, 4].forEach((i) => {
+        $("step-" + i).classList.toggle("hidden", i !== n);
       });
-      renderScenes();
+      document.querySelectorAll(".step-tab").forEach((btn) => {
+        const active = Number(btn.dataset.step) === n;
+        btn.classList.toggle("text-cyan-300", active);
+        btn.classList.toggle("border-cyan-400/60", active);
+        btn.classList.toggle("text-slate-400", !active);
+      });
+      if (n === 2 && !state.script) buildScriptFromIdea();
+      if (n === 3) {
+        if (!state.scenes.length) splitScriptToScenes();
+        renderSceneUI();
+      }
+      if (n === 4) {
+        if (!state.scenes.length) splitScriptToScenes();
+        state.elapsed = 0;
+        drawFrame(0);
+      }
     }
 
-    /*************************************************************
-     * STEP 4: HTML5 CANVAS 2D CHARACTER & SCENE ENGINE
-     *************************************************************/
-    const canvas = document.getElementById('studioCanvas');
-    const ctx = canvas.getContext('2d');
-
-    const MOOD_PALETTES = {
-      night: { top: '#0b0d18', mid: '#151b32', bot: '#090b12', hill1: '#11182c', hill2: '#0c1120', accent: '#22d3ee' },
-      dawn:  { top: '#1a1428', mid: '#3a2240', bot: '#120e1c', hill1: '#23162b', hill2: '#150e1c', accent: '#f472b6' },
-      gold:  { top: '#18140d', mid: '#2f2414', bot: '#110d08', hill1: '#241b0e', hill2: '#161109', accent: '#fbbf24' },
-      teal:  { top: '#09161b', mid: '#102c35', bot: '#071115', hill1: '#0c232a', hill2: '#07161b', accent: '#2dd4bf' }
-    };
-
-    function drawLayeredBackground(W, H, mood, timeSec, progress) {
-      const pal = MOOD_PALETTES[mood] || MOOD_PALETTES.night;
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, pal.top);
-      sky.addColorStop(0.55, pal.mid);
-      sky.addColorStop(1, pal.bot);
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H);
-
-      // Subtle drifting stars / particles
-      for (let i = 0; i < 24; i++) {
-        const px = ((i * 97 + timeSec * (6 + (i % 4) * 2)) % (W + 40)) - 20;
-        const py = ((i * 61) % (H * 0.62)) + Math.sin(timeSec * 0.8 + i) * 6;
-        const r = 1.2 + (i % 3) * 0.7;
-        ctx.fillStyle = `rgba(255,255,255,${0.18 + 0.25 * Math.sin(timeSec * 2 + i)})`;
-        ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Soft glowing horizon orb
-      const orbX = W * (0.76 - progress * 0.06);
-      const orbY = H * 0.24;
-      const orb = ctx.createRadialGradient(orbX, orbY, 10, orbX, orbY, W * 0.34);
-      orb.addColorStop(0, pal.accent + '44');
-      orb.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = orb;
-      ctx.fillRect(0, 0, W, H);
-
-      // Layered rolling hills / silhouette
-      ctx.fillStyle = pal.hill1;
-      ctx.beginPath();
-      ctx.moveTo(0, H);
-      for (let x = 0; x <= W; x += 24) {
-        const y = H * 0.64 + Math.sin(x * 0.008 + progress * 0.8) * 26;
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = pal.hill2;
-      ctx.beginPath();
-      ctx.moveTo(0, H);
-      for (let x = 0; x <= W; x += 24) {
-        const y = H * 0.71 + Math.cos(x * 0.01 - progress * 0.5) * 18;
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.fill();
+    function buildScriptFromIdea() {
+      const base = (state.idea || state.title || "Cerita singkat").trim();
+      const parts = [
+        `Ada satu hal penting yang jarang disadari: ${base}`,
+        `Awalnya semua terlihat acak, sampai pola kecil mulai dicatat dengan rapi.`,
+        `Perubahan terbesar bukan pada alatnya, melainkan konsistensi membaca alurnya.`,
+        `Simpan poin utamanya dan terapkan di langkah berikutnya.`
+      ];
+      state.script = parts.join("\n");
+      $("scriptInput").value = state.script;
     }
 
-    function drawFloatingProp(prop, x, y, timeSec, accent) {
-      if (!prop || prop === 'none') return;
+    function splitScriptToScenes() {
+      const lines = (state.script || "").split(/\n+/).map((s) => s.trim()).filter(Boolean);
+      const list = lines.length ? lines : [state.idea || "Scene utama"];
+      const perScene = Math.max(4, Math.round(state.duration / list.length));
+      const moods = ["night", "dawn", "gold", "teal"];
+      const poses = ["talk", "point", "think", "wave"];
+      const props = ["scroll", "coin", "bulb", "chat"];
+
+      state.scenes = list.map((narration, idx) => ({
+        title: `Scene ${idx + 1}`,
+        narration,
+        pose: poses[idx % poses.length],
+        bgMood: moods[idx % moods.length],
+        prop: props[idx % props.length],
+        duration: perScene
+      }));
+    }
+
+    function renderSceneUI() {
+      const payload = {
+        title: state.title,
+        style: state.style,
+        duration: state.duration,
+        scenes: state.scenes
+      };
+      $("claudePromptBox").value =
+        `Perbaiki storyboard animasi 2D berikut agar alurnya lebih tajam, tetap ringkas, dan kembalikan HANYA JSON array valid dengan field (title, narration, pose [idle|talk|point|think|wave], bgMood [night|dawn|gold|teal], prop [coin|scroll|clock|bulb|chat], duration):\n` +
+        JSON.stringify(payload, null, 2);
+
+      $("sceneListPreview").innerHTML = state.scenes.map((sc, i) => `
+        <div class="p-2.5 rounded-xl bg-[#0c0f16] border border-slate-800">
+          <div class="flex justify-between text-[11px] text-cyan-300 mb-1">
+            <span>${sc.title || "Scene " + (i + 1)} · ${sc.pose || "talk"}</span>
+            <span>${sc.duration || 6}s</span>
+          </div>
+          <div class="text-xs text-slate-200">${sc.narration}</div>
+        </div>
+      `).join("");
+    }
+
+    function speakCurrentScene(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "id-ID";
+      const preset = state.voice;
+      u.rate = preset === "energetic" ? 1.15 : preset === "deep" ? 0.92 : 1.0;
+      u.pitch = preset === "deep" ? 0.78 : preset === "energetic" ? 1.08 : 1.0;
+      window.speechSynthesis.speak(u);
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = String(text || "").split(/\s+/);
+      let line = "";
+      const lines = [];
+      for (const w of words) {
+        const test = line ? line + " " + w : w;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
+    }
+
+    function drawCharacter(ctx, x, y, t, pose, speaking) {
+      const breath = Math.sin(t * 3.2) * 5;
+      const blink = Math.sin(t * 1.4) > 0.97;
+      const mouthOpen = speaking ? Math.abs(Math.sin(t * 14)) * 9 + 2 : 2;
+
       ctx.save();
-      const bob = Math.sin(timeSec * 2.8) * 10;
-      ctx.translate(x, y + bob);
+      ctx.translate(x, y + breath);
 
-      // Soft badge glow
-      ctx.fillStyle = 'rgba(20, 24, 38, 0.85)';
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 3;
+      // Torso
+      ctx.fillStyle = "#1e293b";
       ctx.beginPath();
-      ctx.arc(0, 0, 44, 0, Math.PI * 2);
+      ctx.roundRect(-56, 55, 112, 165, 36);
       ctx.fill();
+
+      // Arms by pose
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 18;
+      ctx.lineCap = "round";
+      const waveY = pose === "wave" ? Math.sin(t * 9) * 32 - 50 : Math.sin(t * 3) * 10;
+      ctx.beginPath();
+      ctx.moveTo(-54, 92);
+      ctx.lineTo(-105, 135 + (pose === "point" ? -35 : 0));
+      ctx.moveTo(54, 92);
+      ctx.lineTo(108, 120 + waveY);
       ctx.stroke();
-
-      ctx.fillStyle = accent;
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      if (prop === 'coin') {
-        ctx.fillStyle = '#fbbf24';
-        ctx.beginPath();
-        ctx.arc(0, 0, 22, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#92400e';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.fillStyle = '#78350f';
-        ctx.font = '800 22px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('$', 0, 1);
-      } else if (prop === 'scroll') {
-        ctx.fillStyle = '#fde68a';
-        roundRect(ctx, -18, -22, 36, 44, 6);
-        ctx.fill();
-        ctx.strokeStyle = '#92400e';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(-10, -8); ctx.lineTo(10, -8);
-        ctx.moveTo(-10, 2);  ctx.lineTo(10, 2);
-        ctx.moveTo(-10, 12); ctx.lineTo(4, 12);
-        ctx.stroke();
-      } else if (prop === 'clock') {
-        ctx.strokeStyle = '#22d3ee';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(0, 0, 22, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(0, 0); ctx.lineTo(0, -12);
-        ctx.moveTo(0, 0); ctx.lineTo(Math.cos(timeSec * 2) * 11, Math.sin(timeSec * 2) * 11);
-        ctx.stroke();
-      } else if (prop === 'bulb') {
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(0, -6, 16, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#a1a1aa';
-        roundRect(ctx, -8, 10, 16, 10, 3);
-        ctx.fill();
-      } else if (prop === 'chat') {
-        ctx.fillStyle = '#6366f1';
-        roundRect(ctx, -22, -16, 44, 28, 10);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(-10, 12); ctx.lineTo(-16, 22); ctx.lineTo(2, 12);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(-9, -2, 3, 0, Math.PI * 2);
-        ctx.arc(0, -2, 3, 0, Math.PI * 2);
-        ctx.arc(9, -2, 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    function drawCharacterRig(cx, baseY, scale, pose, timeSec, speakingActive) {
-      ctx.save();
-      ctx.translate(cx, baseY);
-      ctx.scale(scale, scale);
-
-      const breathe = Math.sin(timeSec * 2.2) * 4;
-      const headBob = Math.sin(timeSec * 2.2 - 0.5) * 3;
-      const blink = Math.sin(timeSec * 1.7) > 0.96;
-
-      // Ground shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 74, 14, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Legs
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 22;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-22, -76); ctx.lineTo(-28, -10);
-      ctx.moveTo(22, -76);  ctx.lineTo(28, -10);
-      ctx.stroke();
-
-      // Torso (jacket)
-      ctx.fillStyle = '#4f46e5';
-      roundRect(ctx, -46, -182 + breathe, 92, 114, 28);
-      ctx.fill();
-
-      // Shirt collar accent
-      ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.moveTo(-16, -182 + breathe);
-      ctx.lineTo(16, -182 + breathe);
-      ctx.lineTo(0, -148 + breathe);
-      ctx.closePath();
-      ctx.fill();
-
-      // Arms based on pose
-      ctx.strokeStyle = '#6366f1';
-      ctx.lineWidth = 20;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      let lHand = { x: -64, y: -102 + breathe };
-      let rHand = { x: 64, y: -102 + breathe };
-
-      if (pose === 'wave') {
-        rHand = { x: 78 + Math.sin(timeSec * 7) * 16, y: -232 + Math.cos(timeSec * 7) * 8 };
-      } else if (pose === 'point') {
-        rHand = { x: 98, y: -168 + Math.sin(timeSec * 3) * 6 };
-      } else if (pose === 'think') {
-        rHand = { x: 24, y: -206 + headBob };
-        lHand = { x: -46, y: -120 + breathe };
-      } else if (pose === 'talk') {
-        lHand = { x: -72, y: -134 + Math.sin(timeSec * 5) * 14 };
-        rHand = { x: 72, y: -134 + Math.cos(timeSec * 5) * 14 };
-      }
-
-      // Draw arms
-      ctx.beginPath();
-      ctx.moveTo(-42, -166 + breathe);
-      ctx.lineTo(lHand.x, lHand.y);
-      ctx.moveTo(42, -166 + breathe);
-      ctx.lineTo(rHand.x, rHand.y);
-      ctx.stroke();
-
-      // Hands
-      ctx.fillStyle = '#f1c27d';
-      ctx.beginPath();
-      ctx.arc(lHand.x, lHand.y, 11, 0, Math.PI * 2);
-      ctx.arc(rHand.x, rHand.y, 11, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Neck
-      ctx.fillStyle = '#e0ac69';
-      roundRect(ctx, -11, -200 + headBob, 22, 26, 6);
-      ctx.fill();
 
       // Head
-      ctx.fillStyle = '#f1c27d';
+      ctx.fillStyle = "#e2e8f0";
       ctx.beginPath();
-      ctx.arc(0, -236 + headBob, 42, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Hair
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(0, -244 + headBob, 42, Math.PI, Math.PI * 2);
-      ctx.lineTo(42, -232 + headBob);
-      ctx.quadraticCurveTo(0, -258 + headBob, -42, -232 + headBob);
-      ctx.closePath();
+      ctx.arc(0, 0, 58, 0, Math.PI * 2);
       ctx.fill();
 
       // Eyes
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = "#0f172a";
       if (blink) {
-        ctx.fillRect(-20, -236 + headBob, 12, 3);
-        ctx.fillRect(8, -236 + headBob, 12, 3);
+        ctx.fillRect(-30, -6, 18, 4);
+        ctx.fillRect(12, -6, 18, 4);
       } else {
         ctx.beginPath();
-        ctx.arc(-14, -234 + headBob, 5, 0, Math.PI * 2);
-        ctx.arc(14, -234 + headBob, 5, 0, Math.PI * 2);
+        ctx.arc(-21, -6, 7, 0, Math.PI * 2);
+        ctx.arc(21, -6, 7, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Lip-sync mouth
-      const mouthOpen = speakingActive ? (3 + Math.abs(Math.sin(timeSec * 14)) * 9) : 2.5;
-      ctx.fillStyle = '#7c2d12';
+      // Mouth
+      ctx.fillStyle = "#0f172a";
       ctx.beginPath();
-      ctx.ellipse(0, -214 + headBob, speakingActive ? 10 : 8, mouthOpen, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 24, 14, mouthOpen, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
     }
 
-    function drawCanvasFrame(timeSec) {
-      const W = canvas.width;
-      const H = canvas.height;
-      const isV = state.ratio === '9:16';
-      const totalDur = getTotalSceneDuration();
-      const info = getCurrentSceneInfo(timeSec);
-      const p = info.progress;
-      const mood = info.scene.bgMood || 'night';
-      const pal = MOOD_PALETTES[mood] || MOOD_PALETTES.night;
-
-      // Subtle camera zoom per scene
+    function drawProp(ctx, prop, x, y, t) {
+      const floatY = y + Math.sin(t * 2.4) * 12;
       ctx.save();
-      const zoom = 1 + p * 0.04;
-      ctx.translate(W / 2, H / 2);
-      ctx.scale(zoom, zoom);
-      ctx.translate(-W / 2, -H / 2);
-
-      // 1. Layered animated background
-      drawLayeredBackground(W, H, mood, timeSec, p);
-
-      // 2. Floating animated prop beside character
-      const charX = isV ? W * 0.46 : W * 0.36;
-      const charY = isV ? H * 0.72 : H * 0.78;
-      const charScale = isV ? 1.15 : 0.92;
-      const propX = isV ? W * 0.74 : W * 0.62;
-      const propY = isV ? H * 0.40 : H * 0.38;
-      drawFloatingProp(info.scene.prop || 'bulb', propX, propY, timeSec, pal.accent);
-
-      // 3. 2D flat-vector procedural character rig
-      drawCharacterRig(charX, charY, charScale, info.scene.pose || 'talk', timeSec, isPlaying || isRecording);
-
-      ctx.restore();
-
-      // Top brand watermark & scene counter
-      ctx.save();
-      ctx.font = `600 ${isV ? 18 : 16}px Inter, sans-serif`;
-      ctx.fillStyle = 'rgba(255,255,255,0.65)';
-      ctx.textAlign = 'left';
-      ctx.fillText('RIKVERSE.MY.ID', 30, 42);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = pal.accent;
-      ctx.fillText(`${info.scene.title || `Scene ${info.index + 1}`} • ${info.index + 1}/${state.scenes.length}`, W - 30, 42);
-      ctx.restore();
-
-      // Clean translucent lower-third subtitle bar
-      const barPad = isV ? 24 : 36;
-      const barH = isV ? 176 : 120;
-      const barY = H - barH - 28;
-      ctx.save();
-      ctx.fillStyle = 'rgba(10, 12, 20, 0.80)';
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-      ctx.lineWidth = 1.5;
-      roundRect(ctx, barPad, barY, W - barPad * 2, barH, 18);
+      ctx.translate(x, floatY);
+      ctx.fillStyle = "rgba(34, 211, 238, 0.16)";
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-42, -42, 84, 84, 18);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = `600 ${isV ? 22 : 21}px Inter, sans-serif`;
-      wrapText(ctx, info.scene.narration, W / 2, barY + barH / 2, W - barPad * 2 - 44, isV ? 30 : 28, 'center');
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const map = { coin: "Rp", scroll: "DOC", clock: "TIME", bulb: "IDEA", chat: "MSG" };
+      ctx.fillText(map[prop] || "RV", 0, 2);
       ctx.restore();
-
-      // Bottom overall progress line
-      ctx.fillStyle = 'rgba(255,255,255,0.1)';
-      ctx.fillRect(0, H - 6, W, 6);
-      const pg = ctx.createLinearGradient(0, 0, W, 0);
-      pg.addColorStop(0, '#6366f1');
-      pg.addColorStop(1, pal.accent);
-      ctx.fillStyle = pg;
-      ctx.fillRect(0, H - 6, W * Math.min(1, timeSec / totalDur), 6);
-
-      // Update UI labels
-      document.getElementById('playbackSceneLabel').textContent = `Scene ${info.index + 1} / ${state.scenes.length}`;
-      document.getElementById('playbackTimeLabel').textContent = `${formatTime(timeSec)} / ${formatTime(totalDur)}`;
-      document.getElementById('playbackProgress').style.width = `${Math.min(100, (timeSec / totalDur) * 100)}%`;
     }
 
-    function loop(timestamp) {
-      if (!isPlaying) return;
-      if (!lastTimestamp) lastTimestamp = timestamp;
-      const dt = (timestamp - lastTimestamp) / 1000;
-      lastTimestamp = timestamp;
-
-      elapsed += dt;
-      const totalDur = getTotalSceneDuration();
-
-      if (isRecording) {
-        const pct = Math.min(100, Math.round((elapsed / totalDur) * 100));
-        document.getElementById('recordingPct').textContent = `${pct}%`;
-        document.getElementById('recordingBar').style.width = `${pct}%`;
-      }
-
-      if (elapsed >= totalDur) {
-        elapsed = totalDur;
-        drawCanvasFrame(elapsed);
-        pauseCanvas();
-        if (isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
-          mediaRecorder.stop();
+    function getActiveScene(elapsed) {
+      let acc = 0;
+      for (let i = 0; i < state.scenes.length; i++) {
+        const dur = Number(state.scenes[i].duration) || 6;
+        if (elapsed < acc + dur) {
+          return { index: i, scene: state.scenes[i], localT: elapsed - acc, dur };
         }
-        return;
+        acc += dur;
+      }
+      const last = state.scenes.length - 1;
+      return { index: last, scene: state.scenes[last], localT: 0, dur: 6 };
+    }
+
+    function drawFrame(elapsed) {
+      const canvas = $("animCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      const scenes = state.scenes.length ? state.scenes : [{ title: "Scene 1", narration: state.idea, pose: "talk", bgMood: "night", prop: "scroll", duration: 8 }];
+      state.scenes = scenes;
+
+      const { index, scene, localT } = getActiveScene(elapsed);
+      $("sceneIndicator").textContent = `Scene ${index + 1} / ${scenes.length}`;
+
+      const moods = {
+        night: ["#0b1020", "#1e1b4b"],
+        dawn: ["#18182b", "#4c1d95"],
+        gold: ["#1c1917", "#78350f"],
+        teal: ["#082f49", "#134e4a"]
+      };
+      const [c1, c2] = moods[scene.bgMood] || moods.night;
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, c1);
+      grad.addColorStop(1, c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle motion grid/particles
+      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx.lineWidth = 1;
+      for (let y = 120; y < h; y += 120) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + ((elapsed * 18) % 120));
+        ctx.lineTo(w, y + ((elapsed * 18) % 120));
+        ctx.stroke();
       }
 
-      drawCanvasFrame(elapsed);
+      // Header badge
+      ctx.fillStyle = "rgba(15, 23, 42, 0.75)";
+      ctx.beginPath();
+      ctx.roundRect(44, 54, w - 88, 68, 20);
+      ctx.fill();
+      ctx.fillStyle = "#67e8f9";
+      ctx.font = "600 26px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`${state.title || "RikVerse"} · ${scene.title || "Scene " + (index + 1)}`, 72, 97);
+
+      // Prop + Character
+      drawProp(ctx, scene.prop, w - 135, 300, elapsed);
+      drawCharacter(ctx, w / 2, 650, elapsed, scene.pose || "talk", state.playing);
+
+      // Subtitle box
+      ctx.fillStyle = "rgba(9, 13, 22, 0.88)";
+      ctx.beginPath();
+      ctx.roundRect(44, h - 320, w - 88, 250, 28);
+      ctx.fill();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "600 34px sans-serif";
+      ctx.textAlign = "center";
+      wrapText(ctx, scene.narration, w / 2, h - 230, w - 140, 48);
+
+      // Progress bar
+      const totalDur = scenes.reduce((a, b) => a + (Number(b.duration) || 6), 0) || 1;
+      const pct = Math.min(1, elapsed / totalDur);
+      ctx.fillStyle = "#22d3ee";
+      ctx.fillRect(0, h - 10, w * pct, 10);
+      void localT;
+    }
+
+    let rafId = null;
+    let lastTs = null;
+    function loop(ts) {
+      if (!state.playing) return;
+      if (lastTs == null) lastTs = ts;
+      const dt = (ts - lastTs) / 1000;
+      lastTs = ts;
+      state.elapsed += dt;
+
+      const totalDur = state.scenes.reduce((a, b) => a + (Number(b.duration) || 6), 0) || 1;
+      if (state.elapsed >= totalDur) {
+        state.playing = false;
+        $("btnPlayToggle").textContent = "Play";
+        state.elapsed = totalDur;
+        drawFrame(state.elapsed);
+        return;
+      }
+      drawFrame(state.elapsed);
       rafId = requestAnimationFrame(loop);
     }
 
-    function playCanvas() {
-      const totalDur = getTotalSceneDuration();
-      if (elapsed >= totalDur) elapsed = 0;
-      isPlaying = true;
-      lastTimestamp = 0;
-      document.getElementById('canvasIconPlay').classList.add('hidden');
-      document.getElementById('canvasIconPause').classList.remove('hidden');
-      document.getElementById('playPauseText').textContent = 'Jeda';
-      rafId = requestAnimationFrame(loop);
+    function saveLocalFallback(payload) {
+      const list = JSON.parse(localStorage.getItem("rikverse_anim_projects") || "[]");
+      const item = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...payload };
+      list.unshift(item);
+      localStorage.setItem("rikverse_anim_projects", JSON.stringify(list));
+      return item;
     }
 
-    function pauseCanvas() {
-      isPlaying = false;
-      if (rafId) cancelAnimationFrame(rafId);
-      document.getElementById('canvasIconPlay').classList.remove('hidden');
-      document.getElementById('canvasIconPause').classList.add('hidden');
-      document.getElementById('playPauseText').textContent = 'Putar Preview';
-    }
+    async function saveProject() {
+      const payload = {
+        user_id: null,
+        title: ($("projectTitle").value || state.title || "Proyek Tanpa Judul").trim(),
+        style: state.style,
+        duration: Number(state.duration) || 30,
+        script: ($("scriptInput").value || state.script || "").trim(),
+        scenes: state.scenes
+      };
 
-    function startRecordingWebM() {
-      if (isRecording) return;
-      if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
-        showToast('Browser ini tidak mendukung perekaman video WebM.');
+      if (!sb) {
+        saveLocalFallback(payload);
+        toast("Tersimpan lokal");
+        await loadProjects();
         return;
       }
 
-      recordedChunks = [];
-      if (recordedBlobUrl) {
-        URL.revokeObjectURL(recordedBlobUrl);
-        recordedBlobUrl = null;
+      const { error } = await sb.from("animation_projects").insert([payload]);
+      if (error) {
+        saveLocalFallback(payload);
+        toast("Fallback lokal: " + (error.message || "RLS/DB"));
+      } else {
+        toast("Tersimpan ke Supabase");
       }
-      document.getElementById('btnDownloadVideo').disabled = true;
+      await loadProjects();
+    }
 
-      const stream = canvas.captureStream(30);
-      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-        ? 'video/webm;codecs=vp9'
-        : 'video/webm';
-
-      try {
-        mediaRecorder = new MediaRecorder(stream, { mimeType });
-      } catch (e) {
-        mediaRecorder = new MediaRecorder(stream);
+    async function loadProjects() {
+      let rows = [];
+      if (sb) {
+        const { data, error } = await sb
+          .from("animation_projects")
+          .select("id, title, style, duration, script, scenes, created_at")
+          .order("created_at", { ascending: false })
+          .limit(20);
+        if (!error && Array.isArray(data)) {
+          rows = data;
+          $("dbStatus").textContent = "Supabase: terhubung";
+        } else {
+          $("dbStatus").textContent = "Supabase: fallback lokal";
+        }
       }
-
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-      };
-
-      mediaRecorder.onstop = () => {
-        isRecording = false;
-        document.getElementById('recordingBox').classList.add('hidden');
-        const blob = new Blob(recordedChunks, { type: 'video/webm' });
-        recordedBlobUrl = URL.createObjectURL(blob);
-        document.getElementById('btnDownloadVideo').disabled = false;
-        showToast('Video WebM siap diunduh!');
-      };
-
-      isRecording = true;
-      elapsed = 0;
-      document.getElementById('recordingBox').classList.remove('hidden');
-      document.getElementById('recordingPct').textContent = '0%';
-      document.getElementById('recordingBar').style.width = '0%';
-      mediaRecorder.start(200);
-      playCanvas();
-    }
-
-    function downloadRecordedWebM() {
-      if (!recordedBlobUrl) return;
-      const a = document.createElement('a');
-      a.href = recordedBlobUrl;
-      a.download = `rikverse-${state.themeId}-${Date.now()}.webm`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    }
-
-    /*************************************************************
-     * LOCALSTORAGE PROJECT HISTORY
-     *************************************************************/
-    function getSavedProjects() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      } catch {
-        return [];
+      if (!rows.length) {
+        rows = JSON.parse(localStorage.getItem("rikverse_anim_projects") || "[]");
       }
-    }
-
-    function saveCurrentProject() {
-      const list = getSavedProjects();
-      const titleSource = (state.idea || state.scenes[0]?.narration || 'Proyek RikVerse').trim();
-      const project = {
-        id: 'prj_' + Date.now(),
-        title: titleSource.slice(0, 48) + (titleSource.length > 48 ? '...' : ''),
-        createdAt: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
-        data: JSON.parse(JSON.stringify(state))
-      };
-      list.unshift(project);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      updateHistoryUI();
-      showToast('Proyek berhasil disimpan ke Riwayat.');
-    }
-
-    function loadProject(id) {
-      const found = getSavedProjects().find(p => p.id === id);
-      if (!found) return;
-      Object.assign(state, found.data);
-      document.getElementById('ideaInput').value = state.idea || '';
-      document.getElementById('scriptInput').value = state.script || '';
-      document.getElementById('pitchSlider').value = state.pitch || 1.0;
-      document.getElementById('pitchLabel').textContent = Number(state.pitch || 1.0).toFixed(2);
-      renderStep1Controls();
-      renderStep2Controls();
-      closeHistoryDrawer();
-      goToStep(4);
-      showToast('Proyek dimuat kembali.');
-    }
-
-    function deleteProject(id) {
-      const list = getSavedProjects().filter(p => p.id !== id);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      updateHistoryUI();
-      showToast('Proyek dihapus.');
-    }
-
-    function updateHistoryUI() {
-      const list = getSavedProjects();
-      document.getElementById('historyCount').textContent = list.length;
-      const container = document.getElementById('historyList');
-      if (list.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-12 px-4 space-y-2">
-            <p class="text-sm font-medium text-zinc-300">Belum ada proyek tersimpan</p>
-            <p class="text-xs text-zinc-500">Simpan hasil animasimu di Step 4 agar muncul di sini.</p>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = list.map(p => {
-        const theme = getTheme(p.data.themeId);
-        return `
-          <div class="bg-[#141418] border border-[#26262e] rounded-xl p-3.5 space-y-3">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-sm font-semibold text-white truncate">${p.title}</div>
-                <div class="text-[11px] text-zinc-400 mt-0.5">${theme.name} • ${p.data.duration}s • ${p.createdAt}</div>
-              </div>
-              <button
-                type="button"
-                onclick="deleteProject('${p.id}')"
-                class="text-zinc-500 hover:text-red-400 p-1 rounded transition"
-                title="Hapus"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-              </button>
-            </div>
-            <button
-              type="button"
-              onclick="loadProject('${p.id}')"
-              class="w-full py-2 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-semibold transition"
-            >
-              Muat Ulang Proyek
+      state.projects = rows;
+      $("historyCount").textContent = rows.length;
+      $("historyList").innerHTML = rows.length
+        ? rows.map((p, idx) => `
+            <button data-idx="${idx}" class="hist-item w-full text-left p-3 rounded-xl bg-[#141a26] border border-slate-800 hover:border-cyan-400/50">
+              <div class="font-medium text-slate-100">${p.title || "Proyek"}</div>
+              <div class="text-[11px] text-slate-400">${p.style || "kinetic"} · ${p.duration || 30}s</div>
             </button>
-          </div>
-        `;
-      }).join('');
+          `).join("")
+        : `<div class="text-xs text-slate-500">Belum ada proyek tersimpan.</div>`;
     }
 
-    function openHistoryDrawer() {
-      updateHistoryUI();
-      document.getElementById('historyDrawer').classList.remove('hidden');
-    }
+    // Events
+    document.querySelectorAll(".step-tab").forEach((b) => b.addEventListener("click", () => setStep(Number(b.dataset.step))));
+    document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => setStep(Number(b.dataset.back))));
 
-    function closeHistoryDrawer() {
-      document.getElementById('historyDrawer').classList.add('hidden');
-    }
-
-    /*************************************************************
-     * EVENT LISTENERS & INIT
-     *************************************************************/
-    document.getElementById('btnRandomIdea').addEventListener('click', () => {
-      const pick = RANDOM_IDEAS[Math.floor(Math.random() * RANDOM_IDEAS.length)];
-      state.idea = pick;
-      document.getElementById('ideaInput').value = pick;
-      showToast('Ide acak dipilih!');
+    $("btnRandomIdea").addEventListener("click", () => {
+      const item = IDEAS[Math.floor(Math.random() * IDEAS.length)];
+      state.title = item.title;
+      state.idea = item.idea;
+      $("projectTitle").value = item.title;
+      $("projectIdea").value = item.idea;
+      state.script = "";
+      toast("Ide diacak");
     });
 
-    document.getElementById('ideaInput').addEventListener('input', (e) => {
-      state.idea = e.target.value;
+    document.querySelectorAll("#styleGrid .card-btn").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("#styleGrid .card-btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      state.style = b.dataset.style;
+    }));
+
+    document.querySelectorAll("#durationGrid .card-btn").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("#durationGrid .card-btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      state.duration = Number(b.dataset.duration);
+    }));
+
+    $("toStep2").addEventListener("click", () => {
+      state.title = $("projectTitle").value.trim() || state.title;
+      state.idea = $("projectIdea").value.trim() || state.idea;
+      buildScriptFromIdea();
+      setStep(2);
     });
 
-    document.getElementById('btnToStep2').addEventListener('click', () => {
-      if (!state.idea.trim()) {
-        state.idea = RANDOM_IDEAS[0];
-        document.getElementById('ideaInput').value = state.idea;
-      }
-      state.script = generateScriptDraft(state.idea, state.duration);
-      document.getElementById('scriptInput').value = state.script;
-      goToStep(2);
+    $("btnBuildScript").addEventListener("click", buildScriptFromIdea);
+    $("btnPreviewVoice").addEventListener("click", () => {
+      state.voice = $("voicePreset").value;
+      state.script = $("scriptInput").value;
+      speakCurrentScene(state.script.split(/\n+/)[0] || "Halo dari RikVerse");
     });
 
-    document.getElementById('scriptInput').addEventListener('input', (e) => {
-      state.script = e.target.value;
-      updateScriptMeta();
+    $("toStep3").addEventListener("click", () => {
+      state.script = $("scriptInput").value;
+      state.voice = $("voicePreset").value;
+      splitScriptToScenes();
+      setStep(3);
     });
 
-    document.getElementById('pitchSlider').addEventListener('input', (e) => {
-      state.pitch = parseFloat(e.target.value);
-      document.getElementById('pitchLabel').textContent = state.pitch.toFixed(2);
+    $("btnCopyClaudePrompt").addEventListener("click", async () => {
+      await navigator.clipboard.writeText($("claudePromptBox").value);
+      toast("Prompt Claude disalin");
     });
 
-    document.getElementById('btnPreviewVoice').addEventListener('click', toggleSpeechPreview);
-    document.getElementById('btnBackToStep1').addEventListener('click', () => goToStep(1));
-    document.getElementById('btnToStep3').addEventListener('click', () => {
-      buildScenesFromScript();
-      goToStep(3);
-    });
-
-    document.getElementById('btnAddScene').addEventListener('click', addScene);
-    document.getElementById('btnCopyClaudePack').addEventListener('click', copyClaudePackage);
-    document.getElementById('btnApplyClaudeJson').addEventListener('click', applyClaudeJson);
-    document.getElementById('btnBackToStep2').addEventListener('click', () => goToStep(2));
-    document.getElementById('btnToStep4').addEventListener('click', () => {
-      elapsed = 0;
-      goToStep(4);
-    });
-
-    document.getElementById('btnBackToStep3').addEventListener('click', () => goToStep(3));
-    document.getElementById('btnSpeakStep4').addEventListener('click', toggleSpeechPreview);
-    document.getElementById('btnPlayPauseCanvas').addEventListener('click', () => {
-      if (isPlaying) pauseCanvas(); else playCanvas();
-    });
-    document.getElementById('btnRestartCanvas').addEventListener('click', () => {
-      elapsed = 0;
-      drawCanvasFrame(0);
-      playCanvas();
-    });
-    document.getElementById('btnRecordVideo').addEventListener('click', startRecordingWebM);
-    document.getElementById('btnDownloadVideo').addEventListener('click', downloadRecordedWebM);
-    document.getElementById('btnSaveProject').addEventListener('click', saveCurrentProject);
-
-    document.getElementById('btnOpenHistory').addEventListener('click', openHistoryDrawer);
-    document.getElementById('btnCloseHistory').addEventListener('click', closeHistoryDrawer);
-    document.getElementById('historyBackdrop').addEventListener('click', closeHistoryDrawer);
-
-    // Boot
-    renderStepIndicator();
-    renderStep1Controls();
-    renderStep2Controls();
-    updateHistoryUI();
-    window.addEventListener('resize', () => {
-      if (state.step === 4) {
-        resizeCanvas();
-        drawCanvasFrame(elapsed);
+    $("btnApplyJson").addEventListener("click", () => {
+      const raw = $("claudeJsonInput").value.trim().replace(/^```json\s*/i, "").replace(/```$/i, "");
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || !parsed.length) throw new Error("Harus array scene");
+        state.scenes = parsed;
+        renderSceneUI();
+        toast("Storyboard diperbarui");
+      } catch (e) {
+        toast("JSON tidak valid: " + e.message);
       }
     });
+
+    $("btnResetScenes").addEventListener("click", () => {
+      splitScriptToScenes();
+      renderSceneUI();
+      toast("Auto split ulang");
+    });
+
+    $("toStep4").addEventListener("click", () => setStep(4));
+
+    $("btnPlayToggle").addEventListener("click", () => {
+      state.playing = !state.playing;
+      $("btnPlayToggle").textContent = state.playing ? "Pause" : "Play";
+      if (state.playing) {
+        const totalDur = state.scenes.reduce((a, b) => a + (Number(b.duration) || 6), 0);
+        if (state.elapsed >= totalDur) state.elapsed = 0;
+        const active = getActiveScene(state.elapsed);
+        speakCurrentScene(active.scene.narration);
+        lastTs = null;
+        rafId = requestAnimationFrame(loop);
+      } else {
+        cancelAnimationFrame(rafId);
+        window.speechSynthesis?.cancel();
+      }
+    });
+
+    $("btnRecordWebM").addEventListener("click", () => {
+      const stream = $("animCanvas").captureStream(30);
+      const chunks = [];
+      const rec = new MediaRecorder(stream, { mimeType: "video/webm" });
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = () => {
+        const blob = new Blob(chunks, { type: "video/webm" });
+        $("downloadLink").href = URL.createObjectURL(blob);
+        $("exportArea").classList.remove("hidden");
+        toast("Rekaman WebM selesai");
+      };
+      state.elapsed = 0;
+      state.playing = true;
+      $("btnPlayToggle").textContent = "Pause";
+      rec.start();
+      lastTs = null;
+      rafId = requestAnimationFrame(loop);
+      const totalMs = (state.scenes.reduce((a, b) => a + (Number(b.duration) || 6), 0) || 12) * 1000;
+      setTimeout(() => {
+        if (rec.state === "recording") rec.stop();
+        state.playing = false;
+        $("btnPlayToggle").textContent = "Play";
+      }, Math.min(totalMs, 25000));
+      toast("Merekam animasi...");
+    });
+
+    $("btnSaveProject").addEventListener("click", saveProject);
+
+    $("btnOpenHistory").addEventListener("click", async () => {
+      await loadProjects();
+      $("historyDrawer").classList.remove("hidden");
+    });
+    $("btnCloseHistory").addEventListener("click", () => $("historyDrawer").classList.add("hidden"));
+
+    $("historyList").addEventListener("click", (e) => {
+      const btn = e.target.closest(".hist-item");
+      if (!btn) return;
+      const p = state.projects[Number(btn.dataset.idx)];
+      if (!p) return;
+      state.title = p.title || state.title;
+      state.style = p.style || state.style;
+      state.duration = p.duration || state.duration;
+      state.script = p.script || "";
+      state.scenes = Array.isArray(p.scenes) ? p.scenes : [];
+      $("projectTitle").value = state.title;
+      $("scriptInput").value = state.script;
+      $("historyDrawer").classList.add("hidden");
+      setStep(4);
+      toast("Proyek dimuat");
+    });
+
+    // Init
+    $("projectTitle").value = state.title;
+    $("projectIdea").value = state.idea;
+    buildScriptFromIdea();
+    splitScriptToScenes();
+    drawFrame(0);
+    loadProjects();
   </script>
 </body>
+</html>
