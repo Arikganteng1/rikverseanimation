@@ -138,11 +138,11 @@
 
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Karakter Suara</label>
+          <label class="block text-xs text-slate-400 mb-1">Karakter Suara (Terkunci 1 Proyek)</label>
           <select id="voicePreset" class="w-full rounded-xl bg-[#0c0f16] border border-slate-700/80 px-3 py-2.5 text-slate-100">
-            <option value="narrator_calm">Narator Tenang (id-ID)</option>
-            <option value="energetic">Host Cepat & Tegas</option>
-            <option value="deep">Suara Berat / Sinematik</option>
+            <option value="narrator_calm">Narator Tenang (Aoede)</option>
+            <option value="energetic">Host Cepat & Tegas (Puck)</option>
+            <option value="deep">Suara Berat / Sinematik (Fenrir)</option>
           </select>
         </div>
         <div class="flex items-end">
@@ -152,7 +152,7 @@
         </div>
       </div>
 
-      <div class="text-[11px] text-slate-400" id="ttsStatus">TTS: memakai /api/tts (otomatis fallback ke suara HP bila gagal)</div>
+      <div class="text-[11px] text-slate-400" id="ttsStatus">TTS: terkunci ke narrator_calm via /api/tts</div>
 
       <div class="flex gap-2">
         <button data-back="1" class="w-1/3 py-3 rounded-xl bg-slate-800 font-medium">← Kembali</button>
@@ -289,12 +289,30 @@
       toast._t = setTimeout(() => el.classList.add("hidden"), 2400);
     };
 
-    // AudioContext + MediaStream merge for TTS
+    // AudioContext + MediaStream merge + locked narrator voice
     const ttsCache = new Map();
     let audioCtx = null;
     let audioDest = null;
     let audioSourceReady = false;
     let queueToken = 0;
+    let lockedFallbackVoice = null;
+
+    function getLockedFallbackVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return lockedFallbackVoice;
+      if (!lockedFallbackVoice || !voices.includes(lockedFallbackVoice)) {
+        lockedFallbackVoice =
+          voices.find((v) => /^id[-_]/i.test(v.lang)) ||
+          voices.find((v) => /indonesian/i.test(v.name)) ||
+          voices[0];
+      }
+      return lockedFallbackVoice;
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => { getLockedFallbackVoice(); };
+    }
 
     function ensureAudioGraph() {
       const audioEl = $("ttsAudio");
@@ -317,6 +335,12 @@
       return audioEl;
     }
 
+    function getVoiceProfile(voiceKey) {
+      if (voiceKey === "energetic") return { rate: 1.12, pitch: 1.06 };
+      if (voiceKey === "deep") return { rate: 0.92, pitch: 0.8 };
+      return { rate: 1.0, pitch: 1.0 };
+    }
+
     function fallbackSpeech(text, onDone) {
       if (!("speechSynthesis" in window)) {
         onDone?.();
@@ -324,24 +348,27 @@
       }
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(String(text || ""));
-      u.lang = "id-ID";
-      u.rate = state.voice === "energetic" ? 1.12 : state.voice === "deep" ? 0.92 : 1.0;
-      u.pitch = state.voice === "deep" ? 0.8 : state.voice === "energetic" ? 1.06 : 1.0;
+      const chosen = getLockedFallbackVoice();
+      if (chosen) u.voice = chosen;
+      u.lang = chosen?.lang || "id-ID";
+      const prof = getVoiceProfile(state.voice);
+      u.rate = prof.rate;
+      u.pitch = prof.pitch;
       u.onend = () => onDone?.();
       u.onerror = () => onDone?.();
       window.speechSynthesis.speak(u);
     }
 
-    async function fetchSceneAudio(text) {
+    async function fetchSceneAudio(text, lockedVoice = state.voice) {
       const clean = String(text || "").trim();
       if (!clean) return null;
-      const key = `${state.voice}::${clean}`;
+      const key = `${lockedVoice}::${clean}`;
       if (ttsCache.has(key)) return ttsCache.get(key);
 
       const res = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: clean, voice: state.voice })
+        body: JSON.stringify({ text: clean, voice: lockedVoice })
       });
       const data = await res.json();
       if (!res.ok || !data.dataUrl) {
@@ -351,12 +378,13 @@
       return data.dataUrl;
     }
 
-    async function prefetchAllScenes(scenes) {
+    async function prefetchAllScenes(scenes, lockedVoice = state.voice) {
       for (let i = 0; i < scenes.length; i++) {
+        if (lockedVoice !== state.voice) break;
         const clean = String(scenes[i]?.narration || "").trim();
         if (!clean) continue;
         try {
-          await fetchSceneAudio(clean);
+          await fetchSceneAudio(clean, lockedVoice);
         } catch (_) {}
       }
     }
@@ -378,9 +406,9 @@
       return acc;
     }
 
-    async function playSceneQueue(startIndex, token) {
+    async function playSceneQueue(startIndex, token, lockedVoice) {
       const scenes = state.scenes;
-      if (!state.playing || token !== queueToken || startIndex >= scenes.length) {
+      if (!state.playing || token !== queueToken || lockedVoice !== state.voice || startIndex >= scenes.length) {
         if (token === queueToken) {
           state.playing = false;
           $("btnPlayToggle").textContent = "Play";
@@ -397,8 +425,8 @@
       const audioEl = ensureAudioGraph();
 
       const goNext = () => {
-        if (!state.playing || token !== queueToken) return;
-        playSceneQueue(startIndex + 1, token);
+        if (!state.playing || token !== queueToken || lockedVoice !== state.voice) return;
+        playSceneQueue(startIndex + 1, token, lockedVoice);
       };
 
       if (!text) {
@@ -407,18 +435,18 @@
       }
 
       try {
-        const src = await fetchSceneAudio(text);
-        if (!state.playing || token !== queueToken) return;
+        const src = await fetchSceneAudio(text, lockedVoice);
+        if (!state.playing || token !== queueToken || lockedVoice !== state.voice) return;
         window.speechSynthesis?.cancel();
         audioEl.pause();
         audioEl.onended = goNext;
         audioEl.onerror = () => fallbackSpeech(text, goNext);
         audioEl.src = src;
         await audioEl.play();
-        $("ttsStatus").textContent = "TTS: aktif via /api/tts";
+        $("ttsStatus").textContent = `TTS: terkunci ke ${lockedVoice} via /api/tts`;
       } catch (err) {
-        if (!state.playing || token !== queueToken) return;
-        $("ttsStatus").textContent = "TTS: fallback suara HP (" + (err.message || "error") + ")";
+        if (!state.playing || token !== queueToken || lockedVoice !== state.voice) return;
+        $("ttsStatus").textContent = `TTS: fallback suara HP terkunci (${lockedVoice})`;
         fallbackSpeech(text, goNext);
       }
     }
@@ -448,7 +476,7 @@
         state.elapsed = 0;
         state.currentSceneIndex = 0;
         drawFrame(0);
-        prefetchAllScenes(state.scenes);
+        prefetchAllScenes(state.scenes, state.voice);
       }
     }
 
@@ -486,6 +514,7 @@
       const payload = {
         title: state.title,
         style: state.style,
+        voice: state.voice,
         duration: state.duration,
         scenes: state.scenes
       };
@@ -764,6 +793,18 @@
     $("projectIdea").addEventListener("input", () => { state.scenesDirty = true; });
     $("scriptInput").addEventListener("input", () => { state.scenesDirty = true; });
 
+    // Lock narrator voice on change
+    $("voicePreset").addEventListener("change", (e) => {
+      state.voice = e.target.value;
+      ttsCache.clear();
+      stopAllAudio();
+      state.playing = false;
+      cancelAnimationFrame(rafId);
+      $("btnPlayToggle").textContent = "Play";
+      $("ttsStatus").textContent = `TTS: terkunci ke ${state.voice} via /api/tts`;
+      toast("Suara narator dikunci ke: " + state.voice);
+    });
+
     // Events
     document.querySelectorAll(".step-tab").forEach((b) => b.addEventListener("click", () => {
       state.playing = false;
@@ -819,19 +860,20 @@
 
     $("btnBuildScript").addEventListener("click", buildScriptFromIdea);
     $("btnPreviewVoice").addEventListener("click", async () => {
-      state.voice = $("voicePreset").value;
+      const lockedVoice = $("voicePreset").value;
+      state.voice = lockedVoice;
       state.script = $("scriptInput").value;
       const line = (state.script.split(/\n+/)[0] || "Halo dari RikVerse").trim();
       const audioEl = ensureAudioGraph();
       try {
-        const src = await fetchSceneAudio(line);
+        const src = await fetchSceneAudio(line, lockedVoice);
         window.speechSynthesis?.cancel();
         audioEl.pause();
         audioEl.src = src;
         await audioEl.play();
-        $("ttsStatus").textContent = "TTS: aktif via /api/tts";
+        $("ttsStatus").textContent = `TTS: terkunci ke ${lockedVoice} via /api/tts`;
       } catch (err) {
-        $("ttsStatus").textContent = "TTS: fallback suara HP (" + (err.message || "error") + ")";
+        $("ttsStatus").textContent = `TTS: fallback suara HP terkunci (${lockedVoice})`;
         fallbackSpeech(line);
       }
     });
@@ -885,11 +927,12 @@
           state.currentSceneIndex = 0;
           state.elapsed = 0;
         }
+        const lockedVoice = state.voice;
         const token = ++queueToken;
         lastTs = null;
         rafId = requestAnimationFrame(loop);
-        await prefetchAllScenes(state.scenes);
-        playSceneQueue(state.currentSceneIndex, token);
+        await prefetchAllScenes(state.scenes, lockedVoice);
+        playSceneQueue(state.currentSceneIndex, token, lockedVoice);
       } else {
         cancelAnimationFrame(rafId);
         stopAllAudio();
@@ -924,11 +967,12 @@
       $("btnPlayToggle").textContent = "Pause";
       rec.start();
 
+      const lockedVoice = state.voice;
       const token = ++queueToken;
       lastTs = null;
       rafId = requestAnimationFrame(loop);
-      await prefetchAllScenes(state.scenes);
-      playSceneQueue(0, token);
+      await prefetchAllScenes(state.scenes, lockedVoice);
+      playSceneQueue(0, token, lockedVoice);
 
       const totalMs = (state.scenes.reduce((a, b) => a + (Number(b.duration) || 6), 0) || 12) * 1000;
       setTimeout(() => {
