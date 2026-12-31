@@ -240,7 +240,7 @@
     </div>
   </div>
 
-  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-900 border border-cyan-400/60 text-cyan-200 text-xs hidden z-50"></div>
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-900/95 border border-cyan-400/60 text-cyan-200 text-xs hidden z-50 shadow-lg"></div>
 
   <audio id="ttsAudio" class="hidden" playsinline></audio>
 
@@ -273,6 +273,7 @@
       voice: "narrator_calm",
       script: "",
       scenes: [],
+      scenesDirty: false,
       playing: false,
       elapsed: 0,
       currentSceneIndex: 0,
@@ -433,11 +434,17 @@
       });
       if (n === 2 && !state.script) buildScriptFromIdea();
       if (n === 3) {
-        if (!state.scenes.length) splitScriptToScenes();
+        if (!state.scenes.length || state.scenesDirty) {
+          splitScriptToScenes();
+          state.scenesDirty = false;
+        }
         renderSceneUI();
       }
       if (n === 4) {
-        if (!state.scenes.length) splitScriptToScenes();
+        if (!state.scenes.length || state.scenesDirty) {
+          splitScriptToScenes();
+          state.scenesDirty = false;
+        }
         state.elapsed = 0;
         state.currentSceneIndex = 0;
         drawFrame(0);
@@ -454,6 +461,7 @@
         `Simpan poin utamanya dan terapkan di langkah berikutnya.`
       ].join("\n");
       $("scriptInput").value = state.script;
+      state.scenesDirty = true;
     }
 
     function splitScriptToScenes() {
@@ -751,6 +759,11 @@
         : `<div class="text-xs text-slate-500">Belum ada proyek tersimpan.</div>`;
     }
 
+    // Track dirty state on edits
+    $("projectTitle").addEventListener("input", () => { state.scenesDirty = true; });
+    $("projectIdea").addEventListener("input", () => { state.scenesDirty = true; });
+    $("scriptInput").addEventListener("input", () => { state.scenesDirty = true; });
+
     // Events
     document.querySelectorAll(".step-tab").forEach((b) => b.addEventListener("click", () => {
       state.playing = false;
@@ -774,6 +787,7 @@
       $("projectTitle").value = item.title;
       $("projectIdea").value = item.idea;
       state.script = "";
+      state.scenesDirty = true;
       toast("Ide diacak");
     });
 
@@ -787,12 +801,19 @@
       document.querySelectorAll("#durationGrid .card-btn").forEach((x) => x.classList.remove("active"));
       b.classList.add("active");
       state.duration = Number(b.dataset.duration);
+      state.scenesDirty = true;
     }));
 
     $("toStep2").addEventListener("click", () => {
-      state.title = $("projectTitle").value.trim() || state.title;
-      state.idea = $("projectIdea").value.trim() || state.idea;
-      buildScriptFromIdea();
+      const newTitle = $("projectTitle").value.trim() || state.title;
+      const newIdea = $("projectIdea").value.trim() || state.idea;
+      const changed = newTitle !== state.title || newIdea !== state.idea;
+      state.title = newTitle;
+      state.idea = newIdea;
+      if (changed || !state.script) {
+        buildScriptFromIdea();
+        state.scenesDirty = true;
+      }
       setStep(2);
     });
 
@@ -816,9 +837,14 @@
     });
 
     $("toStep3").addEventListener("click", () => {
-      state.script = $("scriptInput").value;
+      const newScript = $("scriptInput").value;
+      if (newScript !== state.script) state.scenesDirty = true;
+      state.script = newScript;
       state.voice = $("voicePreset").value;
-      splitScriptToScenes();
+      if (state.scenesDirty || !state.scenes.length) {
+        splitScriptToScenes();
+        state.scenesDirty = false;
+      }
       setStep(3);
     });
 
@@ -833,6 +859,7 @@
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed) || !parsed.length) throw new Error("Harus array scene");
         state.scenes = parsed;
+        state.scenesDirty = false;
         renderSceneUI();
         toast("Storyboard diperbarui");
       } catch (e) {
@@ -842,6 +869,7 @@
 
     $("btnResetScenes").addEventListener("click", () => {
       splitScriptToScenes();
+      state.scenesDirty = false;
       renderSceneUI();
       toast("Auto split ulang");
     });
@@ -931,6 +959,7 @@
       state.duration = p.duration || state.duration;
       state.script = p.script || "";
       state.scenes = Array.isArray(p.scenes) ? p.scenes : [];
+      state.scenesDirty = false;
       $("projectTitle").value = state.title;
       $("scriptInput").value = state.script;
       $("historyDrawer").classList.add("hidden");
@@ -943,6 +972,7 @@
     $("projectIdea").value = state.idea;
     buildScriptFromIdea();
     splitScriptToScenes();
+    state.scenesDirty = false;
     drawFrame(0);
     loadProjects();
   </script>
