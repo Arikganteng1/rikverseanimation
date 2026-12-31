@@ -275,7 +275,7 @@
       scenes: [],
       playing: false,
       elapsed: 0,
-      lastSpokenScene: -1,
+      currentSceneIndex: 0,
       projects: []
     };
 
@@ -293,6 +293,7 @@
     let audioCtx = null;
     let audioDest = null;
     let audioSourceReady = false;
+    let queueToken = 0;
 
     function ensureAudioGraph() {
       const audioEl = $("ttsAudio");
@@ -315,52 +316,110 @@
       return audioEl;
     }
 
-    function fallbackSpeech(text) {
-      if (!("speechSynthesis" in window)) return;
+    function fallbackSpeech(text, onDone) {
+      if (!("speechSynthesis" in window)) {
+        onDone?.();
+        return;
+      }
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(String(text || ""));
       u.lang = "id-ID";
       u.rate = state.voice === "energetic" ? 1.12 : state.voice === "deep" ? 0.92 : 1.0;
       u.pitch = state.voice === "deep" ? 0.8 : state.voice === "energetic" ? 1.06 : 1.0;
+      u.onend = () => onDone?.();
+      u.onerror = () => onDone?.();
       window.speechSynthesis.speak(u);
     }
 
-    async function speakScene(text, { allowFallback = true } = {}) {
+    async function fetchSceneAudio(text) {
       const clean = String(text || "").trim();
-      if (!clean) return;
-      const audioEl = ensureAudioGraph();
+      if (!clean) return null;
       const key = `${state.voice}::${clean}`;
+      if (ttsCache.has(key)) return ttsCache.get(key);
 
-      try {
-        let src = ttsCache.get(key);
-        if (!src) {
-          const res = await fetch("/api/tts", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: clean, voice: state.voice })
-          });
-          const data = await res.json();
-          if (!res.ok || !data.dataUrl) {
-            throw new Error(data.error || "TTS gagal");
-          }
-          src = data.dataUrl;
-          ttsCache.set(key, src);
-        }
-        window.speechSynthesis?.cancel();
-        audioEl.pause();
-        audioEl.src = src;
-        await audioEl.play();
-        $("ttsStatus").textContent = "TTS: aktif via /api/tts";
-      } catch (err) {
-        $("ttsStatus").textContent = "TTS: fallback suara HP (" + (err.message || "error") + ")";
-        if (allowFallback) fallbackSpeech(clean);
+      const res = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: clean, voice: state.voice })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.dataUrl) {
+        throw new Error(data.error || "TTS gagal");
+      }
+      ttsCache.set(key, data.dataUrl);
+      return data.dataUrl;
+    }
+
+    async function prefetchAllScenes(scenes) {
+      for (let i = 0; i < scenes.length; i++) {
+        const clean = String(scenes[i]?.narration || "").trim();
+        if (!clean) continue;
+        try {
+          await fetchSceneAudio(clean);
+        } catch (_) {}
       }
     }
 
     function stopAllAudio() {
+      queueToken++;
       const audioEl = $("ttsAudio");
+      audioEl.onended = null;
+      audioEl.onerror = null;
       audioEl.pause();
       window.speechSynthesis?.cancel();
+    }
+
+    function getSceneStartTime(index) {
+      let acc = 0;
+      for (let i = 0; i < index; i++) {
+        acc += Number(state.scenes[i]?.duration) || 6;
+      }
+      return acc;
+    }
+
+    async function playSceneQueue(startIndex, token) {
+      const scenes = state.scenes;
+      if (!state.playing || token !== queueToken || startIndex >= scenes.length) {
+        if (token === queueToken) {
+          state.playing = false;
+          $("btnPlayToggle").textContent = "Play";
+        }
+        return;
+      }
+
+      state.currentSceneIndex = startIndex;
+      state.elapsed = getSceneStartTime(startIndex);
+      drawFrame(state.elapsed);
+
+      const scene = scenes[startIndex];
+      const text = String(scene?.narration || "").trim();
+      const audioEl = ensureAudioGraph();
+
+      const goNext = () => {
+        if (!state.playing || token !== queueToken) return;
+        playSceneQueue(startIndex + 1, token);
+      };
+
+      if (!text) {
+        setTimeout(goNext, (Number(scene?.duration) || 4) * 1000);
+        return;
+      }
+
+      try {
+        const src = await fetchSceneAudio(text);
+        if (!state.playing || token !== queueToken) return;
+        window.speechSynthesis?.cancel();
+        audioEl.pause();
+        audioEl.onended = goNext;
+        audioEl.onerror = () => fallbackSpeech(text, goNext);
+        audioEl.src = src;
+        await audioEl.play();
+        $("ttsStatus").textContent = "TTS: aktif via /api/tts";
+      } catch (err) {
+        if (!state.playing || token !== queueToken) return;
+        $("ttsStatus").textContent = "TTS: fallback suara HP (" + (err.message || "error") + ")";
+        fallbackSpeech(text, goNext);
+      }
     }
 
     function setStep(n) {
@@ -380,8 +439,9 @@
       if (n === 4) {
         if (!state.scenes.length) splitScriptToScenes();
         state.elapsed = 0;
-        state.lastSpokenScene = -1;
+        state.currentSceneIndex = 0;
         drawFrame(0);
+        prefetchAllScenes(state.scenes);
       }
     }
 
@@ -461,14 +521,12 @@
       ctx.save();
       ctx.translate(x, y + breath);
 
-      // Legs
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
       ctx.roundRect(-36, 200, 28, 72, 12);
       ctx.roundRect(8, 200, 28, 72, 12);
       ctx.fill();
 
-      // Neck & Torso
       ctx.fillStyle = "#cbd5e1";
       ctx.fillRect(-14, 48, 28, 24);
       ctx.fillStyle = "#1e293b";
@@ -479,7 +537,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Arms by pose
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 18;
       ctx.lineCap = "round";
@@ -491,13 +548,11 @@
       ctx.lineTo(106, 122 + waveY);
       ctx.stroke();
 
-      // Head
       ctx.fillStyle = "#e2e8f0";
       ctx.beginPath();
       ctx.arc(0, 0, 56, 0, Math.PI * 2);
       ctx.fill();
 
-      // Eyes
       ctx.fillStyle = "#0f172a";
       if (blink) {
         ctx.fillRect(-30, -6, 18, 4);
@@ -509,7 +564,6 @@
         ctx.fill();
       }
 
-      // Mouth
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
       ctx.ellipse(0, 24, 14, mouthOpen, 0, 0, Math.PI * 2);
@@ -539,19 +593,6 @@
       ctx.restore();
     }
 
-    function getActiveScene(elapsed) {
-      let acc = 0;
-      for (let i = 0; i < state.scenes.length; i++) {
-        const dur = Number(state.scenes[i].duration) || 6;
-        if (elapsed < acc + dur) {
-          return { index: i, scene: state.scenes[i], localT: elapsed - acc, dur };
-        }
-        acc += dur;
-      }
-      const last = state.scenes.length - 1;
-      return { index: last, scene: state.scenes[last], localT: 0, dur: 6 };
-    }
-
     function drawFrame(elapsed) {
       const canvas = $("animCanvas");
       const ctx = canvas.getContext("2d");
@@ -562,13 +603,9 @@
         : [{ title: "Scene 1", narration: state.idea, pose: "talk", bgMood: "night", prop: "scroll", duration: 8 }];
       state.scenes = scenes;
 
-      const { index, scene } = getActiveScene(elapsed);
+      const index = Math.min(state.currentSceneIndex, scenes.length - 1);
+      const scene = scenes[index];
       $("sceneIndicator").textContent = `Scene ${index + 1} / ${scenes.length}`;
-
-      if (state.playing && index !== state.lastSpokenScene) {
-        state.lastSpokenScene = index;
-        speakScene(scene.narration);
-      }
 
       const moods = {
         night: ["#0b1020", "#1e1b4b"],
@@ -592,7 +629,6 @@
         ctx.stroke();
       }
 
-      // Header badge (auto-fit so long titles never clip)
       ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
       ctx.beginPath();
       ctx.roundRect(40, 48, w - 80, 68, 20);
@@ -637,17 +673,6 @@
       const dt = (ts - lastTs) / 1000;
       lastTs = ts;
       state.elapsed += dt;
-
-      const totalDur = state.scenes.reduce((a, b) => a + (Number(b.duration) || 6), 0) || 1;
-      if (state.elapsed >= totalDur) {
-        state.playing = false;
-        state.lastSpokenScene = -1;
-        $("btnPlayToggle").textContent = "Play";
-        stopAllAudio();
-        state.elapsed = totalDur;
-        drawFrame(state.elapsed);
-        return;
-      }
       drawFrame(state.elapsed);
       rafId = requestAnimationFrame(loop);
     }
@@ -729,12 +754,14 @@
     // Events
     document.querySelectorAll(".step-tab").forEach((b) => b.addEventListener("click", () => {
       state.playing = false;
+      cancelAnimationFrame(rafId);
       stopAllAudio();
       $("btnPlayToggle").textContent = "Play";
       setStep(Number(b.dataset.step));
     }));
     document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => {
       state.playing = false;
+      cancelAnimationFrame(rafId);
       stopAllAudio();
       $("btnPlayToggle").textContent = "Play";
       setStep(Number(b.dataset.back));
@@ -770,10 +797,22 @@
     });
 
     $("btnBuildScript").addEventListener("click", buildScriptFromIdea);
-    $("btnPreviewVoice").addEventListener("click", () => {
+    $("btnPreviewVoice").addEventListener("click", async () => {
       state.voice = $("voicePreset").value;
       state.script = $("scriptInput").value;
-      speakScene(state.script.split(/\n+/)[0] || "Halo dari RikVerse");
+      const line = (state.script.split(/\n+/)[0] || "Halo dari RikVerse").trim();
+      const audioEl = ensureAudioGraph();
+      try {
+        const src = await fetchSceneAudio(line);
+        window.speechSynthesis?.cancel();
+        audioEl.pause();
+        audioEl.src = src;
+        await audioEl.play();
+        $("ttsStatus").textContent = "TTS: aktif via /api/tts";
+      } catch (err) {
+        $("ttsStatus").textContent = "TTS: fallback suara HP (" + (err.message || "error") + ")";
+        fallbackSpeech(line);
+      }
     });
 
     $("toStep3").addEventListener("click", () => {
@@ -809,25 +848,27 @@
 
     $("toStep4").addEventListener("click", () => setStep(4));
 
-    $("btnPlayToggle").addEventListener("click", () => {
+    $("btnPlayToggle").addEventListener("click", async () => {
       state.playing = !state.playing;
       $("btnPlayToggle").textContent = state.playing ? "Pause" : "Play";
       if (state.playing) {
         ensureAudioGraph();
-        const totalDur = state.scenes.reduce((a, b) => a + (Number(b.duration) || 6), 0);
-        if (state.elapsed >= totalDur) {
+        if (state.currentSceneIndex >= state.scenes.length) {
+          state.currentSceneIndex = 0;
           state.elapsed = 0;
-          state.lastSpokenScene = -1;
         }
+        const token = ++queueToken;
         lastTs = null;
         rafId = requestAnimationFrame(loop);
+        await prefetchAllScenes(state.scenes);
+        playSceneQueue(state.currentSceneIndex, token);
       } else {
         cancelAnimationFrame(rafId);
         stopAllAudio();
       }
     });
 
-    $("btnRecordWebM").addEventListener("click", () => {
+    $("btnRecordWebM").addEventListener("click", async () => {
       ensureAudioGraph();
       const videoStream = $("animCanvas").captureStream(30);
       const tracks = [...videoStream.getVideoTracks()];
@@ -850,17 +891,22 @@
       };
 
       state.elapsed = 0;
-      state.lastSpokenScene = -1;
+      state.currentSceneIndex = 0;
       state.playing = true;
       $("btnPlayToggle").textContent = "Pause";
       rec.start();
+
+      const token = ++queueToken;
       lastTs = null;
       rafId = requestAnimationFrame(loop);
+      await prefetchAllScenes(state.scenes);
+      playSceneQueue(0, token);
 
       const totalMs = (state.scenes.reduce((a, b) => a + (Number(b.duration) || 6), 0) || 12) * 1000;
       setTimeout(() => {
         if (rec.state === "recording") rec.stop();
         state.playing = false;
+        cancelAnimationFrame(rafId);
         stopAllAudio();
         $("btnPlayToggle").textContent = "Play";
       }, Math.min(totalMs, 25000));
