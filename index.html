@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="id" class="dark">
 <head>
@@ -328,6 +327,51 @@
         </button>
       </div>
 
+      <!-- Handoff ke Claude / AI Lain -->
+      <div class="bg-[#141418] border border-cyan-500/30 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-cyan-500/15 text-[#22d3ee] text-[10px] font-semibold mb-1.5">
+              CLAUDE / AI HANDOFF
+            </div>
+            <h3 class="text-base font-bold text-white">Handoff ke Claude / AI Lain</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Salin paket scene ke Claude untuk memperdalam alur & pose karakter, lalu tempel hasil JSON-nya di sini.</p>
+          </div>
+          <button
+            id="btnCopyClaudePack"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-200 text-xs sm:text-sm font-semibold transition active:scale-[0.98] shrink-0"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75"/>
+            </svg>
+            Salin Paket Scene (untuk Claude)
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <label for="claudeJsonInput" class="text-xs font-medium text-zinc-300">Tempel Hasil JSON dari Claude</label>
+          <textarea
+            id="claudeJsonInput"
+            rows="4"
+            placeholder='Contoh: [{"title":"Pembuka","narration":"...","duration":7,"pose":"wave","prop":"scroll","bgMood":"night","prompt":"..."}]'
+            class="w-full rounded-xl bg-[#0a0a0c] border border-[#26262e] focus:border-[#22d3ee] focus:ring-1 focus:ring-[#22d3ee] text-xs font-mono text-zinc-200 placeholder-zinc-600 p-3.5 outline-none transition resize-y"
+          ></textarea>
+          <div class="flex justify-end">
+            <button
+              id="btnApplyClaudeJson"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#6366f1] hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition active:scale-[0.98]"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+              </svg>
+              Terapkan ke Storyboard
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div id="scenesContainer" class="space-y-4">
         <!-- Populated by JS -->
       </div>
@@ -388,7 +432,7 @@
           </div>
 
           <!-- Playback Controls -->
-          <div class="flex items-center justify-center gap-3 pt-1">
+          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <button
               id="btnRestartCanvas"
               type="button"
@@ -411,6 +455,16 @@
                 <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
               </svg>
               <span id="playPauseText">Putar Preview</span>
+            </button>
+            <button
+              id="btnSpeakStep4"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-xs font-medium text-indigo-200 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>
+              </svg>
+              Preview Suara
             </button>
           </div>
         </div>
@@ -961,8 +1015,12 @@
     }
 
     /*************************************************************
-     * STEP 3: STORYBOARD AUTO-SPLIT
+     * STEP 3: STORYBOARD AUTO-SPLIT & CLAUDE HANDOFF
      *************************************************************/
+    const VALID_POSES = ['idle', 'talk', 'point', 'think', 'wave'];
+    const VALID_PROPS = ['coin', 'scroll', 'clock', 'bulb', 'chat', 'none'];
+    const VALID_MOODS = ['night', 'dawn', 'gold', 'teal'];
+
     function buildScenesFromScript() {
       const theme = getTheme(state.themeId);
       const raw = document.getElementById('scriptInput').value.trim();
@@ -981,10 +1039,109 @@
 
       state.scenes = sliced.map((txt, idx) => ({
         id: Date.now() + idx,
+        title: `Scene ${idx + 1}`,
         duration: perScene,
         narration: txt,
+        pose: VALID_POSES[idx % VALID_POSES.length],
+        prop: VALID_PROPS[idx % (VALID_PROPS.length - 1)],
+        bgMood: VALID_MOODS[idx % VALID_MOODS.length],
         prompt: `Scene ${idx + 1}: ${theme.promptHint}`
       }));
+    }
+
+    function copyClaudePackage() {
+      const theme = getTheme(state.themeId);
+      const totalDur = getTotalSceneDuration();
+      const promptBlock = [
+        `Kamu adalah sutradara storyboard untuk animasi 2D flat-vector di RikVerse Animation Studio (rikverse.my.id).`,
+        ``,
+        `DATA PROYEK:`,
+        `- Ide utama: ${state.idea || state.scenes[0]?.narration || 'Cerita edukasi singkat'}`,
+        `- Gaya visual: ${theme.name} (${theme.tag})`,
+        `- Target durasi total: ${totalDur} detik`,
+        `- Scene saat ini:`,
+        JSON.stringify(state.scenes.map(s => ({
+          title: s.title || '',
+          narration: s.narration,
+          duration: Number(s.duration || 5),
+          pose: s.pose || 'talk',
+          prop: s.prop || 'bulb',
+          bgMood: s.bgMood || 'night',
+          prompt: s.prompt || ''
+        })), null, 2),
+        ``,
+        `INSTRUKSI OUTPUT (WAJIB):`,
+        `Perbaiki alur cerita, kekuatan narasi bahasa Indonesia, dan variasi visual tiap scene.`,
+        `Kembalikan HANYA array JSON valid (tanpa penjelasan lain) dengan field berikut di setiap objek:`,
+        `- "title": judul singkat scene (string)`,
+        `- "narration": teks narasi bahasa Indonesia yang natural & padat (string)`,
+        `- "duration": durasi dalam detik (number, 3-15)`,
+        `- "pose": salah satu dari "idle" | "talk" | "point" | "think" | "wave"`,
+        `- "prop": salah satu dari "coin" | "scroll" | "clock" | "bulb" | "chat" | "none"`,
+        `- "bgMood": salah satu dari "night" | "dawn" | "gold" | "teal"`,
+        `- "prompt": arahan visual singkat untuk scene tersebut (string)`
+      ].join('\n');
+
+      // Use fallback-safe clipboard copy for iFrame/mobile compatibility
+      const ta = document.createElement('textarea');
+      ta.value = promptBlock;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Paket scene disalin! Tempel ke Claude.');
+      } catch (e) {
+        showToast('Gagal menyalin otomatis. Coba ulangi.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function applyClaudeJson() {
+      const rawInput = document.getElementById('claudeJsonInput').value.trim();
+      if (!rawInput) {
+        showToast('Tempel hasil JSON dari Claude terlebih dahulu.');
+        return;
+      }
+
+      // Safely strip optional markdown code fences (```json ... ```)
+      let cleaned = rawInput
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (err) {
+        showToast('Format JSON tidak valid. Pastikan hanya menempel array JSON.');
+        return;
+      }
+
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        showToast('JSON harus berupa array berisi minimal 1 scene.');
+        return;
+      }
+
+      state.scenes = parsed.map((item, idx) => ({
+        id: Date.now() + idx,
+        title: String(item.title || `Scene ${idx + 1}`),
+        narration: String(item.narration || '').trim() || `Narasi scene ${idx + 1}`,
+        duration: Math.max(2, Math.min(30, Number(item.duration) || 5)),
+        pose: VALID_POSES.includes(item.pose) ? item.pose : 'talk',
+        prop: VALID_PROPS.includes(item.prop) ? item.prop : 'none',
+        bgMood: VALID_MOODS.includes(item.bgMood) ? item.bgMood : 'night',
+        prompt: String(item.prompt || `Arahan visual scene ${idx + 1}`)
+      }));
+
+      renderScenes();
+      if (state.step === 4) {
+        elapsed = 0;
+        updateStep4Summary();
+        drawCanvasFrame(0);
+      }
+      showToast(`${state.scenes.length} scene dari Claude berhasil diterapkan!`);
     }
 
     function renderScenes() {
@@ -994,12 +1151,15 @@
 
       container.innerHTML = state.scenes.map((sc, i) => `
         <div class="bg-[#141418] border border-[#26262e] rounded-2xl p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
-                Scene ${i + 1}
+                ${sc.title || `Scene ${i + 1}`}
               </span>
               <span class="text-xs text-zinc-400 font-mono">${sc.duration} detik</span>
+              <span class="px-2 py-0.5 rounded bg-[#0a0a0c] border border-[#26262e] text-[10px] text-cyan-300">pose: ${sc.pose || 'talk'}</span>
+              <span class="px-2 py-0.5 rounded bg-[#0a0a0c] border border-[#26262e] text-[10px] text-amber-300">prop: ${sc.prop || 'none'}</span>
+              <span class="px-2 py-0.5 rounded bg-[#0a0a0c] border border-[#26262e] text-[10px] text-indigo-300">mood: ${sc.bgMood || 'night'}</span>
             </div>
             ${state.scenes.length > 1 ? `
               <button
@@ -1057,77 +1217,265 @@
     }
 
     /*************************************************************
-     * STEP 4: HTML5 CANVAS MOTION ENGINE
+     * STEP 4: HTML5 CANVAS 2D CHARACTER & SCENE ENGINE
      *************************************************************/
     const canvas = document.getElementById('studioCanvas');
     const ctx = canvas.getContext('2d');
 
-    function resizeCanvas() {
-      const isVertical = state.ratio === '9:16';
-      canvas.width = isVertical ? 540 : 960;
-      canvas.height = isVertical ? 960 : 540;
-      canvas.style.width = isVertical ? '270px' : '100%';
-      canvas.style.maxWidth = isVertical ? '320px' : '540px';
-      canvas.style.height = 'auto';
-      document.getElementById('previewRatioBadge').textContent = state.ratio;
-    }
+    const MOOD_PALETTES = {
+      night: { top: '#0b0d18', mid: '#151b32', bot: '#090b12', hill1: '#11182c', hill2: '#0c1120', accent: '#22d3ee' },
+      dawn:  { top: '#1a1428', mid: '#3a2240', bot: '#120e1c', hill1: '#23162b', hill2: '#150e1c', accent: '#f472b6' },
+      gold:  { top: '#18140d', mid: '#2f2414', bot: '#110d08', hill1: '#241b0e', hill2: '#161109', accent: '#fbbf24' },
+      teal:  { top: '#09161b', mid: '#102c35', bot: '#071115', hill1: '#0c232a', hill2: '#07161b', accent: '#2dd4bf' }
+    };
 
-    function updateStep4Summary() {
-      const theme = getTheme(state.themeId);
-      const voice = getVoice(state.voiceId);
-      document.getElementById('summaryTheme').textContent = theme.name;
-      document.getElementById('summaryDuration').textContent = `${getTotalSceneDuration()} Detik`;
-      document.getElementById('summaryScenes').textContent = `${state.scenes.length} Scene`;
-      document.getElementById('summaryVoice').textContent = voice.name;
-      document.getElementById('playbackTimeLabel').textContent = `${formatTime(elapsed)} / ${formatTime(getTotalSceneDuration())}`;
-    }
+    function drawLayeredBackground(W, H, mood, timeSec, progress) {
+      const pal = MOOD_PALETTES[mood] || MOOD_PALETTES.night;
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, pal.top);
+      sky.addColorStop(0.55, pal.mid);
+      sky.addColorStop(1, pal.bot);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
 
-    function getCurrentSceneInfo(timeSec) {
-      let acc = 0;
-      for (let i = 0; i < state.scenes.length; i++) {
-        const dur = Number(state.scenes[i].duration || 5);
-        if (timeSec < acc + dur || i === state.scenes.length - 1) {
-          const localTime = Math.max(0, timeSec - acc);
-          const progress = Math.min(1, localTime / dur);
-          return { index: i, scene: state.scenes[i], localTime, progress, dur };
-        }
-        acc += dur;
+      // Subtle drifting stars / particles
+      for (let i = 0; i < 24; i++) {
+        const px = ((i * 97 + timeSec * (6 + (i % 4) * 2)) % (W + 40)) - 20;
+        const py = ((i * 61) % (H * 0.62)) + Math.sin(timeSec * 0.8 + i) * 6;
+        const r = 1.2 + (i % 3) * 0.7;
+        ctx.fillStyle = `rgba(255,255,255,${0.18 + 0.25 * Math.sin(timeSec * 2 + i)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
       }
-      return { index: 0, scene: state.scenes[0] || { narration: 'RikVerse Studio', duration: 5 }, localTime: 0, progress: 0, dur: 5 };
-    }
 
-    function wrapText(context, text, x, y, maxWidth, lineHeight, align = 'center') {
-      context.textAlign = align;
-      const words = String(text || '').split(' ');
-      let line = '';
-      const lines = [];
-      for (let n = 0; n < words.length; n++) {
-        const testLine = line + words[n] + ' ';
-        if (context.measureText(testLine).width > maxWidth && n > 0) {
-          lines.push(line.trim());
-          line = words[n] + ' ';
-        } else {
-          line = testLine;
-        }
+      // Soft glowing horizon orb
+      const orbX = W * (0.76 - progress * 0.06);
+      const orbY = H * 0.24;
+      const orb = ctx.createRadialGradient(orbX, orbY, 10, orbX, orbY, W * 0.34);
+      orb.addColorStop(0, pal.accent + '44');
+      orb.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = orb;
+      ctx.fillRect(0, 0, W, H);
+
+      // Layered rolling hills / silhouette
+      ctx.fillStyle = pal.hill1;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 24) {
+        const y = H * 0.64 + Math.sin(x * 0.008 + progress * 0.8) * 26;
+        ctx.lineTo(x, y);
       }
-      if (line.trim()) lines.push(line.trim());
-      const startY = align === 'center' ? y - ((lines.length - 1) * lineHeight) / 2 : y;
-      lines.forEach((l, i) => context.fillText(l, x, startY + i * lineHeight));
-      return lines.length;
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = pal.hill2;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 24) {
+        const y = H * 0.71 + Math.cos(x * 0.01 - progress * 0.5) * 18;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
     }
 
-    function roundRect(c, x, y, w, h, r) {
-      c.beginPath();
-      c.moveTo(x + r, y);
-      c.lineTo(x + w - r, y);
-      c.quadraticCurveTo(x + w, y, x + w, y + r);
-      c.lineTo(x + w, y + h - r);
-      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      c.lineTo(x + r, y + h);
-      c.quadraticCurveTo(x, y + h, x, y + h - r);
-      c.lineTo(x, y + r);
-      c.quadraticCurveTo(x, y, x + r, y);
-      c.closePath();
+    function drawFloatingProp(prop, x, y, timeSec, accent) {
+      if (!prop || prop === 'none') return;
+      ctx.save();
+      const bob = Math.sin(timeSec * 2.8) * 10;
+      ctx.translate(x, y + bob);
+
+      // Soft badge glow
+      ctx.fillStyle = 'rgba(20, 24, 38, 0.85)';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = accent;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (prop === 'coin') {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = '#78350f';
+        ctx.font = '800 22px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('$', 0, 1);
+      } else if (prop === 'scroll') {
+        ctx.fillStyle = '#fde68a';
+        roundRect(ctx, -18, -22, 36, 44, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-10, -8); ctx.lineTo(10, -8);
+        ctx.moveTo(-10, 2);  ctx.lineTo(10, 2);
+        ctx.moveTo(-10, 12); ctx.lineTo(4, 12);
+        ctx.stroke();
+      } else if (prop === 'clock') {
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(0, -12);
+        ctx.moveTo(0, 0); ctx.lineTo(Math.cos(timeSec * 2) * 11, Math.sin(timeSec * 2) * 11);
+        ctx.stroke();
+      } else if (prop === 'bulb') {
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, -6, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#a1a1aa';
+        roundRect(ctx, -8, 10, 16, 10, 3);
+        ctx.fill();
+      } else if (prop === 'chat') {
+        ctx.fillStyle = '#6366f1';
+        roundRect(ctx, -22, -16, 44, 28, 10);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-10, 12); ctx.lineTo(-16, 22); ctx.lineTo(2, 12);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-9, -2, 3, 0, Math.PI * 2);
+        ctx.arc(0, -2, 3, 0, Math.PI * 2);
+        ctx.arc(9, -2, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawCharacterRig(cx, baseY, scale, pose, timeSec, speakingActive) {
+      ctx.save();
+      ctx.translate(cx, baseY);
+      ctx.scale(scale, scale);
+
+      const breathe = Math.sin(timeSec * 2.2) * 4;
+      const headBob = Math.sin(timeSec * 2.2 - 0.5) * 3;
+      const blink = Math.sin(timeSec * 1.7) > 0.96;
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 74, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 22;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-22, -76); ctx.lineTo(-28, -10);
+      ctx.moveTo(22, -76);  ctx.lineTo(28, -10);
+      ctx.stroke();
+
+      // Torso (jacket)
+      ctx.fillStyle = '#4f46e5';
+      roundRect(ctx, -46, -182 + breathe, 92, 114, 28);
+      ctx.fill();
+
+      // Shirt collar accent
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(-16, -182 + breathe);
+      ctx.lineTo(16, -182 + breathe);
+      ctx.lineTo(0, -148 + breathe);
+      ctx.closePath();
+      ctx.fill();
+
+      // Arms based on pose
+      ctx.strokeStyle = '#6366f1';
+      ctx.lineWidth = 20;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      let lHand = { x: -64, y: -102 + breathe };
+      let rHand = { x: 64, y: -102 + breathe };
+
+      if (pose === 'wave') {
+        rHand = { x: 78 + Math.sin(timeSec * 7) * 16, y: -232 + Math.cos(timeSec * 7) * 8 };
+      } else if (pose === 'point') {
+        rHand = { x: 98, y: -168 + Math.sin(timeSec * 3) * 6 };
+      } else if (pose === 'think') {
+        rHand = { x: 24, y: -206 + headBob };
+        lHand = { x: -46, y: -120 + breathe };
+      } else if (pose === 'talk') {
+        lHand = { x: -72, y: -134 + Math.sin(timeSec * 5) * 14 };
+        rHand = { x: 72, y: -134 + Math.cos(timeSec * 5) * 14 };
+      }
+
+      // Draw arms
+      ctx.beginPath();
+      ctx.moveTo(-42, -166 + breathe);
+      ctx.lineTo(lHand.x, lHand.y);
+      ctx.moveTo(42, -166 + breathe);
+      ctx.lineTo(rHand.x, rHand.y);
+      ctx.stroke();
+
+      // Hands
+      ctx.fillStyle = '#f1c27d';
+      ctx.beginPath();
+      ctx.arc(lHand.x, lHand.y, 11, 0, Math.PI * 2);
+      ctx.arc(rHand.x, rHand.y, 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Neck
+      ctx.fillStyle = '#e0ac69';
+      roundRect(ctx, -11, -200 + headBob, 22, 26, 6);
+      ctx.fill();
+
+      // Head
+      ctx.fillStyle = '#f1c27d';
+      ctx.beginPath();
+      ctx.arc(0, -236 + headBob, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hair
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, -244 + headBob, 42, Math.PI, Math.PI * 2);
+      ctx.lineTo(42, -232 + headBob);
+      ctx.quadraticCurveTo(0, -258 + headBob, -42, -232 + headBob);
+      ctx.closePath();
+      ctx.fill();
+
+      // Eyes
+      ctx.fillStyle = '#0f172a';
+      if (blink) {
+        ctx.fillRect(-20, -236 + headBob, 12, 3);
+        ctx.fillRect(8, -236 + headBob, 12, 3);
+      } else {
+        ctx.beginPath();
+        ctx.arc(-14, -234 + headBob, 5, 0, Math.PI * 2);
+        ctx.arc(14, -234 + headBob, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Lip-sync mouth
+      const mouthOpen = speakingActive ? (3 + Math.abs(Math.sin(timeSec * 14)) * 9) : 2.5;
+      ctx.fillStyle = '#7c2d12';
+      ctx.beginPath();
+      ctx.ellipse(0, -214 + headBob, speakingActive ? 10 : 8, mouthOpen, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
     }
 
     function drawCanvasFrame(timeSec) {
@@ -1137,191 +1485,68 @@
       const totalDur = getTotalSceneDuration();
       const info = getCurrentSceneInfo(timeSec);
       const p = info.progress;
-      const fadeIn = Math.min(1, p * 4);
-      const fadeOut = Math.min(1, (1 - p) * 5);
-      const alpha = Math.max(0.05, Math.min(fadeIn, fadeOut));
+      const mood = info.scene.bgMood || 'night';
+      const pal = MOOD_PALETTES[mood] || MOOD_PALETTES.night;
 
-      // Background
-      ctx.fillStyle = '#0a0a0c';
-      ctx.fillRect(0, 0, W, H);
-
-      // Subtle ambient radial glow
-      const gx = W * (0.3 + 0.4 * Math.sin(timeSec * 0.4));
-      const gy = H * (0.25 + 0.3 * Math.cos(timeSec * 0.3));
-      const grad = ctx.createRadialGradient(gx, gy, 20, gx, gy, Math.max(W, H) * 0.7);
-      grad.addColorStop(0, 'rgba(99, 102, 241, 0.16)');
-      grad.addColorStop(0.5, 'rgba(34, 211, 238, 0.05)');
-      grad.addColorStop(1, 'rgba(10, 10, 12, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
-
-      // Top brand watermark
+      // Subtle camera zoom per scene
       ctx.save();
-      ctx.font = `600 ${isV ? 18 : 16}px Inter, sans-serif`;
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
-      ctx.textAlign = 'left';
-      ctx.fillText('RIKVERSE.MY.ID', 34, 46);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillText(`0${info.index + 1} / 0${state.scenes.length}`, W - 34, 46);
+      const zoom = 1 + p * 0.04;
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-W / 2, -H / 2);
+
+      // 1. Layered animated background
+      drawLayeredBackground(W, H, mood, timeSec, p);
+
+      // 2. Floating animated prop beside character
+      const charX = isV ? W * 0.46 : W * 0.36;
+      const charY = isV ? H * 0.72 : H * 0.78;
+      const charScale = isV ? 1.15 : 0.92;
+      const propX = isV ? W * 0.74 : W * 0.62;
+      const propY = isV ? H * 0.40 : H * 0.38;
+      drawFloatingProp(info.scene.prop || 'bulb', propX, propY, timeSec, pal.accent);
+
+      // 3. 2D flat-vector procedural character rig
+      drawCharacterRig(charX, charY, charScale, info.scene.pose || 'talk', timeSec, isPlaying || isRecording);
+
       ctx.restore();
 
-      // Render theme-specific motion graphic
+      // Top brand watermark & scene counter
       ctx.save();
-      ctx.globalAlpha = alpha;
-      const offsetY = (1 - fadeIn) * 28;
+      ctx.font = `600 ${isV ? 18 : 16}px Inter, sans-serif`;
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.textAlign = 'left';
+      ctx.fillText('RIKVERSE.MY.ID', 30, 42);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = pal.accent;
+      ctx.fillText(`${info.scene.title || `Scene ${info.index + 1}`} • ${info.index + 1}/${state.scenes.length}`, W - 30, 42);
+      ctx.restore();
 
-      if (state.themeId === 'kinetic') {
-        // Accent bar
-        const barW = (isV ? 120 : 140) * Math.min(1, p * 2.5);
-        const bgGrad = ctx.createLinearGradient(W / 2 - 60, 0, W / 2 + 60, 0);
-        bgGrad.addColorStop(0, '#6366f1');
-        bgGrad.addColorStop(1, '#22d3ee');
-        ctx.fillStyle = bgGrad;
-        roundRect(ctx, W / 2 - barW / 2, H * 0.34, barW, 5, 3);
-        ctx.fill();
+      // Clean translucent lower-third subtitle bar
+      const barPad = isV ? 24 : 36;
+      const barH = isV ? 176 : 120;
+      const barY = H - barH - 28;
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 12, 20, 0.80)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, barPad, barY, W - barPad * 2, barH, 18);
+      ctx.fill();
+      ctx.stroke();
 
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = `700 ${isV ? 34 : 36}px Inter, sans-serif`;
-        wrapText(ctx, info.scene.narration, W / 2, H * 0.5 + offsetY, W * 0.82, isV ? 48 : 50, 'center');
-      } else if (state.themeId === 'uicard') {
-        const cw = W * (isV ? 0.86 : 0.78);
-        const ch = isV ? 360 : 270;
-        const cx = (W - cw) / 2;
-        const cy = (H - ch) / 2 + offsetY;
-
-        ctx.fillStyle = '#141418';
-        ctx.strokeStyle = '#26262e';
-        ctx.lineWidth = 2;
-        roundRect(ctx, cx, cy, cw, ch, 24);
-        ctx.fill();
-        ctx.stroke();
-
-        // Card header badge
-        ctx.fillStyle = 'rgba(34,211,238,0.14)';
-        roundRect(ctx, cx + 28, cy + 28, 128, 32, 999);
-        ctx.fill();
-        ctx.fillStyle = '#22d3ee';
-        ctx.font = '600 15px Inter, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(`POIN UTAMA #${info.index + 1}`, cx + 42, cy + 49);
-
-        ctx.fillStyle = '#f4f4f5';
-        ctx.font = `600 ${isV ? 26 : 27}px Inter, sans-serif`;
-        wrapText(ctx, info.scene.narration, cx + 28, cy + 110, cw - 56, 38, 'left');
-
-        // Mini progress bar inside card
-        ctx.fillStyle = '#26262e';
-        roundRect(ctx, cx + 28, cy + ch - 42, cw - 56, 6, 3);
-        ctx.fill();
-        ctx.fillStyle = '#6366f1';
-        roundRect(ctx, cx + 28, cy + ch - 42, (cw - 56) * p, 6, 3);
-        ctx.fill();
-      } else if (state.themeId === 'chat') {
-        const pad = W * 0.08;
-        // Top small sender bubble
-        ctx.fillStyle = '#1b1b22';
-        roundRect(ctx, pad, H * 0.30, W * 0.56, 64, 18);
-        ctx.fill();
-        ctx.fillStyle = '#a1a1aa';
-        ctx.font = '500 19px Inter, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText('Pertanyaan / Konteks...', pad + 22, H * 0.30 + 39);
-
-        // Typing dots for first 25%
-        if (p < 0.25) {
-          ctx.fillStyle = '#6366f1';
-          for (let d = 0; d < 3; d++) {
-            const dy = Math.sin(timeSec * 8 + d * 1.2) * 5;
-            ctx.beginPath();
-            ctx.arc(W - pad - 90 + d * 22, H * 0.48 + dy, 6, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else {
-          // Main reply bubble
-          const bw = W * 0.78;
-          const bh = isV ? 210 : 165;
-          const bx = W - pad - bw;
-          const by = H * 0.44 + offsetY;
-          const g = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-          g.addColorStop(0, '#4f46e5');
-          g.addColorStop(1, '#0891b2');
-          ctx.fillStyle = g;
-          roundRect(ctx, bx, by, bw, bh, 22);
-          ctx.fill();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.font = `600 ${isV ? 24 : 23}px Inter, sans-serif`;
-          wrapText(ctx, info.scene.narration, bx + 24, by + 56, bw - 48, 34, 'left');
-        }
-      } else if (state.themeId === 'timeline') {
-        const lineX = W * 0.14;
-        ctx.strokeStyle = '#26262e';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(lineX, H * 0.18);
-        ctx.lineTo(lineX, H * 0.82);
-        ctx.stroke();
-
-        // Active line fill
-        ctx.strokeStyle = '#22d3ee';
-        ctx.beginPath();
-        const progY = H * 0.18 + (H * 0.64) * ((info.index + p) / Math.max(1, state.scenes.length));
-        ctx.moveTo(lineX, H * 0.18);
-        ctx.lineTo(lineX, progY);
-        ctx.stroke();
-
-        // Node circle
-        ctx.fillStyle = '#22d3ee';
-        ctx.beginPath();
-        ctx.arc(lineX, H * 0.48, 12, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#6366f1';
-        ctx.font = '700 18px Inter, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(`TAHAP 0${info.index + 1}`, lineX + 36, H * 0.42 + offsetY);
-
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = `600 ${isV ? 28 : 30}px Inter, sans-serif`;
-        wrapText(ctx, info.scene.narration, lineX + 36, H * 0.48 + offsetY, W * 0.68, 40, 'left');
-      } else if (state.themeId === 'data') {
-        // Animated counter
-        const targetPct = 60 + ((info.index * 13) % 36);
-        const currentPct = Math.round(targetPct * Math.min(1, p * 1.8));
-        ctx.fillStyle = '#22d3ee';
-        ctx.font = `800 ${isV ? 88 : 76}px Inter, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText(`${currentPct}%`, W / 2, H * 0.32);
-
-        // Mini bar chart
-        const bars = [0.45, 0.72, 0.92];
-        const barW = isV ? 60 : 74;
-        const gap = 28;
-        const totalW = bars.length * barW + (bars.length - 1) * gap;
-        const startX = (W - totalW) / 2;
-        const baseY = H * 0.56;
-        bars.forEach((b, idx) => {
-          const bh = (isV ? 140 : 110) * b * Math.min(1, p * 2);
-          ctx.fillStyle = idx === 2 ? '#22d3ee' : idx === 1 ? '#6366f1' : '#312e81';
-          roundRect(ctx, startX + idx * (barW + gap), baseY - bh, barW, bh, 10);
-          ctx.fill();
-        });
-
-        ctx.fillStyle = '#f4f4f5';
-        ctx.font = `600 ${isV ? 24 : 25}px Inter, sans-serif`;
-        wrapText(ctx, info.scene.narration, W / 2, H * 0.72 + offsetY, W * 0.8, 34, 'center');
-      }
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `600 ${isV ? 22 : 21}px Inter, sans-serif`;
+      wrapText(ctx, info.scene.narration, W / 2, barY + barH / 2, W - barPad * 2 - 44, isV ? 30 : 28, 'center');
       ctx.restore();
 
       // Bottom overall progress line
-      ctx.fillStyle = '#1f1f26';
-      ctx.fillRect(0, H - 8, W, 8);
+      ctx.fillStyle = 'rgba(255,255,255,0.1)';
+      ctx.fillRect(0, H - 6, W, 6);
       const pg = ctx.createLinearGradient(0, 0, W, 0);
       pg.addColorStop(0, '#6366f1');
-      pg.addColorStop(1, '#22d3ee');
+      pg.addColorStop(1, pal.accent);
       ctx.fillStyle = pg;
-      ctx.fillRect(0, H - 8, W * Math.min(1, timeSec / totalDur), 8);
+      ctx.fillRect(0, H - 6, W * Math.min(1, timeSec / totalDur), 6);
 
       // Update UI labels
       document.getElementById('playbackSceneLabel').textContent = `Scene ${info.index + 1} / ${state.scenes.length}`;
@@ -1579,6 +1804,8 @@
     });
 
     document.getElementById('btnAddScene').addEventListener('click', addScene);
+    document.getElementById('btnCopyClaudePack').addEventListener('click', copyClaudePackage);
+    document.getElementById('btnApplyClaudeJson').addEventListener('click', applyClaudeJson);
     document.getElementById('btnBackToStep2').addEventListener('click', () => goToStep(2));
     document.getElementById('btnToStep4').addEventListener('click', () => {
       elapsed = 0;
@@ -1586,6 +1813,7 @@
     });
 
     document.getElementById('btnBackToStep3').addEventListener('click', () => goToStep(3));
+    document.getElementById('btnSpeakStep4').addEventListener('click', toggleSpeechPreview);
     document.getElementById('btnPlayPauseCanvas').addEventListener('click', () => {
       if (isPlaying) pauseCanvas(); else playCanvas();
     });
@@ -1615,5 +1843,3 @@
     });
   </script>
 </body>
-</html>
-```
